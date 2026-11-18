@@ -22,6 +22,8 @@ export function AppShell() {
     startRealtime();
     const off = onServerEvent((e) => {
       if (e.type === "members.changed") void qc.invalidateQueries({ queryKey: ["members"] });
+      // 다른 기기나 가족이 가계부를 고쳤다 → 보고 있는 화면을 다시 받는다
+      if (e.type === "ledger.changed") void qc.invalidateQueries({ queryKey: ["ledger"] });
     });
     return () => {
       off();

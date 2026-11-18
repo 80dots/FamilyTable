@@ -4,10 +4,12 @@ import { buildApp } from "./app.js";
 import { config } from "./config.js";
 import { openDb, run } from "./db/index.js";
 import { claudeCliPath } from "./system.js";
+import { ensureDefaultCategories } from "./modules/ledger/service.js";
 
 async function main() {
   await fsp.mkdir(path.join(config.dataDir, "logs"), { recursive: true });
   openDb(path.join(config.dataDir, "famtable.db"));
+  ensureDefaultCategories();
   const app = await buildApp();
 
   const shutdown = async (signal: string) => {

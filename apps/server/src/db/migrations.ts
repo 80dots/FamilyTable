@@ -51,4 +51,47 @@ export const migrations: string[] = [
     updated_at TEXT NOT NULL DEFAULT (${NOW})
   );
   `,
+
+  // 2: 가계부 (분류, 월 정산 상태, 항목)
+  `
+  CREATE TABLE ledger_categories (
+    id                 TEXT PRIMARY KEY,
+    kind               TEXT NOT NULL CHECK (kind IN ('income', 'expense')),
+    name               TEXT NOT NULL,
+    default_visibility TEXT NOT NULL DEFAULT 'private' CHECK (default_visibility IN ('private', 'family')),
+    sort               INTEGER NOT NULL DEFAULT 0,
+    archived_at        TEXT,
+    created_at         TEXT NOT NULL DEFAULT (${NOW}),
+    updated_at         TEXT NOT NULL DEFAULT (${NOW})
+  );
+
+  -- 구성원의 한 달. 줄이 없으면 작성 중(open)인 달이다
+  CREATE TABLE ledger_months (
+    owner_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    year_month TEXT NOT NULL,
+    status     TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+    closed_at  TEXT,
+    created_at TEXT NOT NULL DEFAULT (${NOW}),
+    updated_at TEXT NOT NULL DEFAULT (${NOW}),
+    PRIMARY KEY (owner_id, year_month)
+  );
+
+  CREATE TABLE ledger_entries (
+    id          TEXT PRIMARY KEY,
+    owner_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    year_month  TEXT NOT NULL,
+    occurred_on TEXT,
+    kind        TEXT NOT NULL CHECK (kind IN ('income', 'expense')),
+    amount      INTEGER NOT NULL CHECK (amount > 0),
+    category_id TEXT NOT NULL REFERENCES ledger_categories(id),
+    memo        TEXT NOT NULL DEFAULT '',
+    visibility  TEXT NOT NULL DEFAULT 'private' CHECK (visibility IN ('private', 'family')),
+    source      TEXT NOT NULL DEFAULT 'manual',
+    created_at  TEXT NOT NULL DEFAULT (${NOW}),
+    updated_at  TEXT NOT NULL DEFAULT (${NOW}),
+    deleted_at  TEXT
+  );
+  CREATE INDEX ledger_entries_owner_month ON ledger_entries(owner_id, year_month);
+  CREATE INDEX ledger_entries_month_visibility ON ledger_entries(year_month, visibility);
+  `,
 ];

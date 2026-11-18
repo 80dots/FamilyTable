@@ -11,6 +11,7 @@
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
     "build": "pnpm --filter @famtable/web build && pnpm --filter @famtable/server build",
     "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @famtable/server test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "start": "pnpm --filter @famtable/server start",

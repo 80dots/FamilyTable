@@ -1,13 +1,20 @@
 import type {
   AuthStatus,
   ChangePassword,
+  CreateCategory,
   CreatedInvite,
   CreateInvite,
   Credentials,
+  FamilyLedgerView,
   HealthResponse,
   Invite,
   InviteInfo,
+  LedgerCategory,
+  LedgerEntry,
+  LedgerEntryInput,
+  LedgerMonthView,
   MemberPatch,
+  PatchCategory,
   SystemInfo,
   User,
 } from "@famtable/shared";
@@ -71,6 +78,21 @@ export const api = {
   },
   members: {
     list: () => req<User[]>("GET", "/api/members"),
+  },
+  ledger: {
+    categories: () => req<LedgerCategory[]>("GET", "/api/ledger/categories"),
+    createCategory: (b: CreateCategory) => req<LedgerCategory>("POST", "/api/ledger/categories", b),
+    updateCategory: (id: string, b: PatchCategory) =>
+      req<LedgerCategory>("PATCH", `/api/ledger/categories/${enc(id)}`, b),
+    month: (ym: string) => req<LedgerMonthView>("GET", `/api/ledger/months/${enc(ym)}`),
+    closeMonth: (ym: string) => req<LedgerMonthView>("POST", `/api/ledger/months/${enc(ym)}/close`),
+    reopenMonth: (ym: string) =>
+      req<LedgerMonthView>("POST", `/api/ledger/months/${enc(ym)}/reopen`),
+    createEntry: (b: LedgerEntryInput) => req<LedgerEntry>("POST", "/api/ledger/entries", b),
+    updateEntry: (id: string, b: LedgerEntryInput) =>
+      req<LedgerEntry>("PUT", `/api/ledger/entries/${enc(id)}`, b),
+    deleteEntry: (id: string) => req<{ ok: true }>("DELETE", `/api/ledger/entries/${enc(id)}`),
+    family: (ym: string) => req<FamilyLedgerView>("GET", `/api/ledger/family/${enc(ym)}`),
   },
   admin: {
     updateMember: (id: string, patch: MemberPatch) =>

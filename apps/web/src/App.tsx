@@ -5,7 +5,8 @@ import { SetupPage } from "@/pages/SetupPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { InvitePage } from "@/pages/InvitePage";
 import { HomePage } from "@/pages/HomePage";
-import { LedgerPage } from "@/pages/LedgerPage";
+import { LedgerPage } from "@/features/ledger/LedgerPage";
+import { CategoriesPage } from "@/features/ledger/CategoriesPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { MembersPage } from "@/pages/MembersPage";
 import { SystemPage } from "@/pages/SystemPage";
@@ -33,6 +34,7 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="ledger" element={<LedgerPage />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings/ledger-categories" element={<CategoriesPage />} />
         <Route
           path="settings/members"
           element={

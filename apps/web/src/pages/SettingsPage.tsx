@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronRight, Loader2, LogOut, Server, Users } from "lucide-react";
+import { ChevronRight, Loader2, LogOut, Server, Tags, Users } from "lucide-react";
 import { PASSWORD_MIN } from "@famtable/shared";
 import { api, errorMessage } from "@/lib/api";
 import { setTheme, useTheme, type Theme } from "@/lib/theme";
@@ -141,6 +141,19 @@ export function SettingsPage() {
               {t.label}
             </button>
           ))}
+        </div>
+      </Section>
+
+      <Section title="가계부">
+        <div className="flex flex-col divide-y rounded-xl border">
+          <Link
+            to="/settings/ledger-categories"
+            className="hover:bg-accent/60 flex items-center gap-3 p-4"
+          >
+            <Tags className="size-5" />
+            <span className="flex-1 font-medium">분류</span>
+            <ChevronRight className="text-muted-foreground size-4" />
+          </Link>
         </div>
       </Section>
 

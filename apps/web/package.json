@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@famtable/shared": "workspace:*",
+    "@radix-ui/react-dialog": "^1.3.1",
     "@radix-ui/react-slot": "^1.1.1",
     "@tanstack/react-query": "^5.62.11",
     "class-variance-authority": "^0.7.1",
