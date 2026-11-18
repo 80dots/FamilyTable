@@ -8,6 +8,7 @@ import { currentYearMonth, isYearMonth, monthLabel, shiftMonth, won } from "@/li
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/Segmented";
+import { Assist } from "./Assist";
 import { EntryDialog, type EntryTarget } from "./EntryDialog";
 import { CategoryBreakdown, EntryList, Summary, type CategoryMap } from "./parts";
 
@@ -81,6 +82,8 @@ function MyLedger({
     queryKey: ["ledger", "month", yearMonth],
     queryFn: () => api.ledger.month(yearMonth),
   });
+  // AI 가 켜져 있을 때만 말로 적기 칸을 보여 준다
+  const ai = useQuery({ queryKey: ["ai", "status"], queryFn: api.ai.status, staleTime: 5 * 60_000 });
   const setStatus = useMutation({
     mutationFn: (close: boolean) =>
       close ? api.ledger.closeMonth(yearMonth) : api.ledger.reopenMonth(yearMonth),
@@ -111,10 +114,19 @@ function MyLedger({
           </Button>
         </div>
       ) : (
-        <Button size="lg" onClick={() => setTarget({ mode: "new" })}>
-          <Plus />
-          항목 적기
-        </Button>
+        <>
+          <Button size="lg" onClick={() => setTarget({ mode: "new" })}>
+            <Plus />
+            항목 적기
+          </Button>
+          {ai.data?.enabled && (
+            <Assist
+              yearMonth={yearMonth}
+              categories={categoryMap}
+              onEdit={(draft, onSaved) => setTarget({ mode: "new", draft, onSaved })}
+            />
+          )}
+        </>
       )}
       {setStatus.error && <ErrorText error={setStatus.error} />}
 

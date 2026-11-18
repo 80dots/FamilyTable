@@ -8,6 +8,7 @@ import {
   type LedgerEntry,
   type LedgerEntryInput,
   type LedgerKind,
+  type LedgerSuggestion,
   type Visibility,
 } from "@famtable/shared";
 import { api, errorMessage } from "@/lib/api";
@@ -19,8 +20,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/Segmented";
 
-/** 열려 있는 대화상자가 다루는 것: 새 항목이거나 고칠 항목 */
-export type EntryTarget = { mode: "new" } | { mode: "edit"; entry: LedgerEntry };
+/**
+ * 열려 있는 대화상자가 다루는 것: 새 항목이거나 고칠 항목.
+ * draft: AI 가 만든 제안으로 칸을 채우고 시작한다 (적으면 onSaved 를 부른다)
+ */
+export type EntryTarget =
+  | { mode: "new"; draft?: LedgerSuggestion; onSaved?: () => void }
+  | { mode: "edit"; entry: LedgerEntry };
 
 const MAX_DIGITS = String(LEDGER_AMOUNT_MAX).length;
 
@@ -37,17 +43,22 @@ function EntryForm({
 }) {
   const qc = useQueryClient();
   const editing = target.mode === "edit" ? target.entry : null;
-  const [kind, setKind] = useState<LedgerKind>(editing?.kind ?? "expense");
-  const [digits, setDigits] = useState(editing ? String(editing.amount) : "");
-  const [categoryId, setCategoryId] = useState(editing?.categoryId ?? "");
+  const draft = target.mode === "new" ? (target.draft ?? null) : null;
+  // 처음 값: 고칠 항목이나 제안이 있으면 그것으로 채운다
+  const from = editing ?? draft;
+  const [kind, setKind] = useState<LedgerKind>(from?.kind ?? "expense");
+  const [digits, setDigits] = useState(from ? String(from.amount) : "");
+  const [categoryId, setCategoryId] = useState(from?.categoryId ?? "");
   // 새 항목: 이번 달이면 오늘, 지난 달·다음 달이면 날짜 없이 시작한다
   const [date, setDate] = useState(
-    editing ? (editing.occurredOn ?? "") : yearMonth === currentYearMonth() ? todayString() : "",
+    from ? (from.occurredOn ?? "") : yearMonth === currentYearMonth() ? todayString() : "",
   );
-  const [memo, setMemo] = useState(editing?.memo ?? "");
-  const [visibility, setVisibility] = useState<Visibility>(editing?.visibility ?? "private");
-  // 공개 범위를 직접 고르기 전에는 분류의 처음 값을 따라간다
-  const [visibilityTouched, setVisibilityTouched] = useState(editing !== null);
+  const [memo, setMemo] = useState(from?.memo ?? "");
+  const [visibility, setVisibility] = useState<Visibility>(from?.visibility ?? "private");
+  // 공개 범위를 직접 고르기 전에는 분류의 처음 값을 따라간다 (제안에 분류가 없을 때도)
+  const [visibilityTouched, setVisibilityTouched] = useState(
+    editing !== null || !!draft?.categoryId,
+  );
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   // 숨긴 분류는 고르지 못한다. 고치는 항목이 이미 쓰고 있는 분류만 예외
@@ -64,7 +75,10 @@ function EntryForm({
   const save = useMutation({
     mutationFn: (input: LedgerEntryInput) =>
       editing ? api.ledger.updateEntry(editing.id, input) : api.ledger.createEntry(input),
-    onSuccess: done,
+    onSuccess: () => {
+      if (target.mode === "new") target.onSaved?.();
+      done();
+    },
   });
   const remove = useMutation({
     mutationFn: () => api.ledger.deleteEntry(editing!.id),
@@ -117,7 +131,7 @@ function EntryForm({
             id="amount"
             inputMode="numeric"
             autoComplete="off"
-            autoFocus={!editing}
+            autoFocus={!from}
             placeholder="0"
             className="h-12 pr-10 text-right text-xl font-semibold"
             value={digits ? Number(digits).toLocaleString("ko-KR") : ""}
@@ -279,19 +293,21 @@ export function EntryDialog({
   categories: LedgerCategory[];
   onClose: () => void;
 }) {
+  // 제안은 제 달을 따로 갖는다 (보고 있는 달과 다른 날짜를 말했을 수 있다)
+  const month = (target?.mode === "new" && target.draft?.yearMonth) || yearMonth;
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{target?.mode === "edit" ? "항목 고치기" : "항목 적기"}</DialogTitle>
-          <DialogDescription>{monthLabel(yearMonth)} 가계부</DialogDescription>
+          <DialogDescription>{monthLabel(month)} 가계부</DialogDescription>
         </DialogHeader>
         {target && (
           <EntryForm
             // 다른 항목을 열면 입력값을 처음부터 다시 잡는다
             key={target.mode === "edit" ? target.entry.id : "new"}
             target={target}
-            yearMonth={yearMonth}
+            yearMonth={month}
             categories={categories}
             onDone={onClose}
           />

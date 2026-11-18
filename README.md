@@ -19,7 +19,7 @@ pnpm dev
 | ---------------- | --------------------------------------- |
 | `pnpm dev`       | 서버와 웹을 함께 실행 (고치면 바로 반영) |
 | `pnpm typecheck` | 전체 타입 검사                          |
-| `pnpm test`      | 서버 테스트 (가계부 규칙)               |
+| `pnpm test`      | 서버 테스트 (가계부 규칙, AI 설정)      |
 | `pnpm lint`      | ESLint                                  |
 | `pnpm build`     | 웹과 서버 빌드                          |
 | `pnpm start`     | 빌드한 서버 실행 (웹 포함)              |

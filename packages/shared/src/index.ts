@@ -289,6 +289,82 @@ export interface FamilyLedgerView {
   members: FamilyLedgerMember[];
 }
 
+/** 말로 적은 내용을 AI 가 항목으로 바꾼 제안. 구성원이 확인해야 가계부에 들어간다 */
+export interface LedgerSuggestion {
+  yearMonth: string;
+  occurredOn: string | null;
+  kind: LedgerKind;
+  amount: number;
+  /** 맞는 분류를 찾지 못했으면 null (구성원이 고른다) */
+  categoryId: string | null;
+  memo: string;
+  visibility: Visibility;
+}
+
+export const LEDGER_ASSIST_TEXT_MAX = 500;
+
+export const ledgerAssistSchema = z.object({
+  text: z.string().trim().min(1).max(LEDGER_ASSIST_TEXT_MAX),
+  /** 보고 있는 달. 날짜를 말하지 않은 항목은 이 달에 넣는다 */
+  yearMonth: yearMonthSchema,
+  /** 이 기기의 오늘 날짜 ("어제", "지난주 금요일" 을 풀 때 기준) */
+  today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+export type LedgerAssistInput = z.infer<typeof ledgerAssistSchema>;
+
+export interface LedgerAssistResult {
+  suggestions: LedgerSuggestion[];
+}
+
+// ---------------------------------------------------------------------------------------------
+// AI
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * AI 를 어떻게 부를지.
+ *  off: 쓰지 않는다
+ *  nas: 패키지에 든 Claude Code 를 NAS 가 직접 실행한다 (Claude 구독 토큰)
+ *  api: Claude API 로 요청한다 (API 키, 쓴 만큼 요금)
+ */
+export const AI_PROVIDERS = ["off", "nas", "api"] as const;
+export const aiProviderSchema = z.enum(AI_PROVIDERS);
+export type AiProvider = z.infer<typeof aiProviderSchema>;
+
+export const AI_MODELS = ["opus", "sonnet", "haiku"] as const;
+export const aiModelSchema = z.enum(AI_MODELS);
+export type AiModel = z.infer<typeof aiModelSchema>;
+
+/** 관리자 화면에 보여 주는 AI 설정. 토큰과 키는 내주지 않고 있는지만 알린다 */
+export interface AiSettingsView {
+  provider: AiProvider;
+  model: AiModel;
+  tokenSet: boolean;
+  apiKeySet: boolean;
+  /** 패키지에 든 Claude Code */
+  nas: ClaudeCliStatus;
+  /** 지금 설정으로 AI 기능을 쓸 수 있는가 */
+  enabled: boolean;
+  /** 마지막 실패 이유 (성공하면 지워진다) */
+  lastError: string | null;
+}
+
+export const aiSettingsPatchSchema = z
+  .object({
+    provider: aiProviderSchema.optional(),
+    model: aiModelSchema.optional(),
+    /** `claude setup-token` 이 만든 값. 빈 글자는 지우기 */
+    claudeOAuthToken: z.string().max(4000).optional(),
+    /** 빈 글자는 지우기 */
+    anthropicApiKey: z.string().max(400).optional(),
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined));
+export type AiSettingsPatch = z.infer<typeof aiSettingsPatchSchema>;
+
+export interface AiTestResult {
+  ok: boolean;
+  message: string;
+}
+
 // ---------------------------------------------------------------------------------------------
 // 실시간 이벤트 (WebSocket /api/ws, 서버 → 클라이언트)
 // ---------------------------------------------------------------------------------------------

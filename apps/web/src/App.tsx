@@ -10,6 +10,7 @@ import { CategoriesPage } from "@/features/ledger/CategoriesPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { MembersPage } from "@/pages/MembersPage";
 import { SystemPage } from "@/pages/SystemPage";
+import { AiSettingsPage } from "@/pages/AiSettingsPage";
 
 export default function App() {
   return (
@@ -40,6 +41,14 @@ export default function App() {
           element={
             <RequireAdmin>
               <MembersPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="settings/ai"
+          element={
+            <RequireAdmin>
+              <AiSettingsPage />
             </RequireAdmin>
           }
         />

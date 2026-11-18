@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronRight, Loader2, LogOut, Server, Tags, Users } from "lucide-react";
+import { ChevronRight, Loader2, LogOut, Server, Sparkles, Tags, Users } from "lucide-react";
 import { PASSWORD_MIN } from "@famtable/shared";
 import { api, errorMessage } from "@/lib/api";
 import { setTheme, useTheme, type Theme } from "@/lib/theme";
@@ -163,6 +163,11 @@ export function SettingsPage() {
             <Link to="/settings/members" className="hover:bg-accent/60 flex items-center gap-3 p-4">
               <Users className="size-5" />
               <span className="flex-1 font-medium">구성원과 초대</span>
+              <ChevronRight className="text-muted-foreground size-4" />
+            </Link>
+            <Link to="/settings/ai" className="hover:bg-accent/60 flex items-center gap-3 p-4">
+              <Sparkles className="size-5" />
+              <span className="flex-1 font-medium">AI</span>
               <ChevronRight className="text-muted-foreground size-4" />
             </Link>
             <Link to="/settings/system" className="hover:bg-accent/60 flex items-center gap-3 p-4">

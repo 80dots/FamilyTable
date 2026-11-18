@@ -1,57 +1,33 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { after, before, test } from "node:test";
-import type { FastifyInstance } from "fastify";
 import type {
   FamilyLedgerView,
   LedgerCategory,
   LedgerEntry,
   LedgerMonthView,
 } from "@famtable/shared";
+import { startTestApp, type TestApp } from "../../testing.js";
 
 /**
- * 가계부의 규칙을 실제 HTTP 요청으로 확인한다 (임시 DB, 서버는 띄우지 않고 app.inject 로 부른다).
+ * 가계부의 규칙을 실제 HTTP 요청으로 확인한다.
  * 가장 중요한 것: 남의 비공개 항목이 어떤 경로로도 나가지 않는다.
  */
 
-// 설정은 모듈을 읽을 때 정해지므로, 읽기 전에 환경 변수를 둔다
-process.env.LOG_LEVEL = "silent";
-process.env.NODE_ENV = "production";
-
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "famtable-test-"));
-let app: FastifyInstance;
+let t: TestApp;
 let dad = "";
 let mom = "";
 let categories: LedgerCategory[] = [];
 const YM = "2026-11";
 
-interface Res<T> {
-  status: number;
-  body: T;
-}
+const call: TestApp["call"] = (...args) => t.call(...args);
 
-async function call<T = unknown>(
-  cookie: string,
-  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
-  url: string,
-  payload?: unknown,
-): Promise<Res<T>> {
-  const res = await app.inject({
-    method,
-    url,
-    headers: cookie ? { cookie } : {},
-    ...(payload !== undefined ? { payload: payload as object } : {}),
-  });
-  return { status: res.statusCode, body: res.json() as T };
-}
+before(async () => {
+  t = await startTestApp();
+  ({ dad, mom } = await t.signUpFamily());
+  categories = (await call<LedgerCategory[]>(dad, "GET", "/api/ledger/categories")).body;
+});
 
-function sessionCookie(setCookie: string | string[] | undefined): string {
-  const first = Array.isArray(setCookie) ? setCookie[0] : setCookie;
-  assert.ok(first, "로그인 쿠키가 내려와야 한다");
-  return first.split(";")[0]!;
-}
+after(() => t.close());
 
 function cat(name: string): LedgerCategory {
   const c = categories.find((x) => x.name === name);
@@ -71,37 +47,6 @@ function entry(over: Partial<Record<string, unknown>> = {}) {
     ...over,
   };
 }
-
-before(async () => {
-  const { openDb } = await import("../../db/index.js");
-  const { ensureDefaultCategories } = await import("./service.js");
-  const { buildApp } = await import("../../app.js");
-  openDb(path.join(tmp, "test.db"));
-  ensureDefaultCategories();
-  app = await buildApp();
-
-  const setup = await app.inject({
-    method: "POST",
-    url: "/api/auth/setup",
-    payload: { name: "아빠", password: "test-password-1" },
-  });
-  dad = sessionCookie(setup.headers["set-cookie"]);
-  const invite = await call<{ token: string }>(dad, "POST", "/api/admin/invites", {});
-  const accept = await app.inject({
-    method: "POST",
-    url: `/api/invites/${invite.body.token}/accept`,
-    payload: { name: "엄마", password: "test-password-2" },
-  });
-  mom = sessionCookie(accept.headers["set-cookie"]);
-  categories = (await call<LedgerCategory[]>(dad, "GET", "/api/ledger/categories")).body;
-});
-
-after(async () => {
-  await app.close();
-  const { getDb } = await import("../../db/index.js");
-  getDb().close();
-  fs.rmSync(tmp, { recursive: true, force: true });
-});
 
 test("로그인하지 않으면 가계부를 볼 수 없다", async () => {
   for (const url of [

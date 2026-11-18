@@ -10,6 +10,7 @@ import { authRoutes } from "./routes/auth.js";
 import { memberRoutes } from "./routes/members.js";
 import { realtimeClientCount, realtimeRoutes } from "./routes/realtime.js";
 import { ledgerRoutes } from "./modules/ledger/routes.js";
+import { aiRoutes } from "./routes/ai.js";
 
 export async function buildApp() {
   const app = Fastify({
@@ -67,6 +68,7 @@ export async function buildApp() {
   await app.register(authRoutes);
   await app.register(memberRoutes);
   await app.register(realtimeRoutes);
+  await app.register(aiRoutes);
   // 기능 모듈 (채팅, 메모, 일정 … 도 여기에 한 줄씩 더한다)
   await app.register(ledgerRoutes);
 

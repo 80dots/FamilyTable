@@ -1,4 +1,7 @@
 import type {
+  AiSettingsPatch,
+  AiSettingsView,
+  AiTestResult,
   AuthStatus,
   ChangePassword,
   CreateCategory,
@@ -9,6 +12,8 @@ import type {
   HealthResponse,
   Invite,
   InviteInfo,
+  LedgerAssistInput,
+  LedgerAssistResult,
   LedgerCategory,
   LedgerEntry,
   LedgerEntryInput,
@@ -93,6 +98,12 @@ export const api = {
       req<LedgerEntry>("PUT", `/api/ledger/entries/${enc(id)}`, b),
     deleteEntry: (id: string) => req<{ ok: true }>("DELETE", `/api/ledger/entries/${enc(id)}`),
     family: (ym: string) => req<FamilyLedgerView>("GET", `/api/ledger/family/${enc(ym)}`),
+    /** 말로 적은 글을 항목의 제안으로 바꾼다 (AI). 가계부에는 아무것도 적지 않는다 */
+    assist: (b: LedgerAssistInput) => req<LedgerAssistResult>("POST", "/api/ledger/assist", b),
+    assistWarm: () => req<{ ok: true }>("POST", "/api/ledger/assist/warm"),
+  },
+  ai: {
+    status: () => req<{ enabled: boolean }>("GET", "/api/ai/status"),
   },
   admin: {
     updateMember: (id: string, patch: MemberPatch) =>
@@ -103,6 +114,11 @@ export const api = {
       list: () => req<Invite[]>("GET", "/api/admin/invites"),
       create: (b: CreateInvite) => req<CreatedInvite>("POST", "/api/admin/invites", b),
       revoke: (id: string) => req<{ ok: true }>("DELETE", `/api/admin/invites/${enc(id)}`),
+    },
+    ai: {
+      get: () => req<AiSettingsView>("GET", "/api/admin/ai"),
+      update: (b: AiSettingsPatch) => req<AiSettingsView>("PATCH", "/api/admin/ai", b),
+      test: () => req<AiTestResult>("POST", "/api/admin/ai/test"),
     },
     system: (refresh = false) =>
       req<SystemInfo>("GET", `/api/admin/system${refresh ? "?refresh=1" : ""}`),
