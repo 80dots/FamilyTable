@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <script>
+      // 첫 화면이 깜빡이지 않도록 저장된 테마를 먼저 적용한다 (규칙은 src/lib/theme.ts 와 같다)
+      (function () {
+        var t = "";
+        try {
+          t = localStorage.getItem("famtable.theme") || "";
+        } catch (e) {}
+        var dark =
+          t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) {
+          document.documentElement.classList.add("dark");
+          document.querySelector('meta[name="theme-color"]').content = "#0a0a0a";
+        }
+      })();
+    </script>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="FamTable" />
+    <link rel="apple-touch-icon" href="/icons/icon_180.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon_32.png" />
+    <title>FamTable</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

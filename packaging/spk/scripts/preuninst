@@ -1,0 +1,6 @@
+#!/bin/sh
+. "$(dirname "$0")/common.sh"
+log INFO "preuninst"
+# 제거 전 서버 정지 (DSM 이 먼저 stop 을 호출하지만 안전장치)
+"$(dirname "$0")/start-stop-status" stop
+exit 0

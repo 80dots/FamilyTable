@@ -1,0 +1,12 @@
+{
+  "data-share": {
+    "shares": [
+      {
+        "name": "FamTable",
+        "permission": {
+          "rw": ["sc-famtable"]
+        }
+      }
+    ]
+  }
+}

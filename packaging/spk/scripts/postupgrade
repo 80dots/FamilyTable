@@ -1,0 +1,5 @@
+#!/bin/sh
+. "$(dirname "$0")/common.sh"
+chmod 755 "${TARGET_DIR}/bin/"* 2>/dev/null
+log INFO "postupgrade: $(sed -n 's/^version="\(.*\)"/\1/p' "${PKG_DIR}/INFO" 2>/dev/null)"
+exit 0

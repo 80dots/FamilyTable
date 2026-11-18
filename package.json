@@ -1,0 +1,31 @@
+{
+  "name": "famtable",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Synology NAS 에 설치하는 가족용 서비스 (가계부, 채팅, 메모, 일정, SmartThings)",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm --filter @famtable/web build && pnpm --filter @famtable/server build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "start": "pnpm --filter @famtable/server start",
+    "icons": "node packaging/spk/gen-icons.mjs apps/web/public/icons packaging/spk/.cache/icons 32,180,192,512 512 1024",
+    "spk:build": "bash packaging/spk/build.sh",
+    "spk:build:nobin": "bash packaging/spk/build.sh --skip-binaries",
+    "spk:install": "bash packaging/spk/install-nas.sh",
+    "spk:deploy": "bash packaging/spk/build.sh && bash packaging/spk/install-nas.sh"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.19.0"
+  }
+}

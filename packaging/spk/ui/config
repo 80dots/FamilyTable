@@ -1,0 +1,15 @@
+{
+  ".url": {
+    "SYNO.SDS.FamTable.Application": {
+      "type": "legacy",
+      "allUsers": false,
+      "title": "FamTable",
+      "desc": "FamTable family service",
+      "icon": "images/icon_{0}.png",
+      "url": "/webman/3rdparty/famtable/index.html",
+      "width": 1240,
+      "height": 780,
+      "allowMultiInstance": false
+    }
+  }
+}

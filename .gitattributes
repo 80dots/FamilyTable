@@ -1,0 +1,10 @@
+# 셸 스크립트는 NAS에서 실행되므로 항상 LF
+* text=auto eol=lf
+*.sh text eol=lf
+packaging/spk/scripts/* text eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.spk binary
+*.tgz binary

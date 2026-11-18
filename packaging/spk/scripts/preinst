@@ -1,0 +1,4 @@
+#!/bin/sh
+. "$(dirname "$0")/common.sh"
+log INFO "preinst: DSM $(cat /etc.defaults/VERSION 2>/dev/null | sed -n 's/^productversion="\(.*\)"/\1/p') arch=$(uname -m)"
+exit 0

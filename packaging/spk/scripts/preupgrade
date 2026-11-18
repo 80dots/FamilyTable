@@ -1,0 +1,9 @@
+#!/bin/sh
+. "$(dirname "$0")/common.sh"
+# 업그레이드 전 DB 백업
+if [ -f "${DATA_DIR}/famtable.db" ]; then
+  mkdir -p "${DATA_DIR}/backups"
+  cp "${DATA_DIR}/famtable.db" "${DATA_DIR}/backups/famtable-preupgrade-$(date +%Y%m%d-%H%M%S).db"
+  log INFO "preupgrade: DB 백업 완료"
+fi
+exit 0

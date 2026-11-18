@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FamTable</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        font-family: -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+        font-size: 13px;
+        color: #222;
+        background: #fff;
+      }
+      #bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 12px;
+        border-bottom: 1px solid #ddd;
+        background: #f6f7f8;
+        box-sizing: border-box;
+      }
+      #addr {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #666;
+      }
+      button {
+        font: inherit;
+        padding: 6px 12px;
+        border: 1px solid #bbb;
+        border-radius: 4px;
+        background: #fff;
+        cursor: pointer;
+      }
+      iframe {
+        display: block;
+        width: 100%;
+        height: calc(100% - 40px);
+        border: 0;
+      }
+      #setup {
+        max-width: 520px;
+        margin: 48px auto;
+        padding: 0 20px;
+        line-height: 1.6;
+      }
+      #setup input {
+        font: inherit;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 12px;
+        margin: 8px 0;
+        border: 1px solid #bbb;
+        border-radius: 4px;
+      }
+      .muted {
+        color: #777;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      DSM 데스크톱 창(legacy 앱) 안에서 FamTable 을 iframe 으로 보여 준다.
+      - DSM 을 http 로 열었으면 같은 호스트의 7227 포트(http)를 그대로 쓴다.
+      - DSM 을 https 로 열었으면 http 페이지를 넣을 수 없어(혼합 콘텐츠) FamTable 의 https 주소가 필요하다.
+        같은 호스트의 7897(역방향 프록시 기본 예시)을 먼저 시도하고, 안 되면 주소를 입력받아 이 브라우저에 기억한다.
+    -->
+    <div id="bar">
+      <span id="addr"></span>
+      <button id="change" type="button">주소 변경</button>
+      <button id="open" type="button">새 창에서 열기</button>
+    </div>
+    <iframe id="frame" hidden allow="fullscreen"></iframe>
+    <div id="setup" hidden>
+      <h3>FamTable 주소</h3>
+      <p id="why"></p>
+      <input id="url" type="url" placeholder="https://example.synology.me:7897" />
+      <button id="save" type="button">저장하고 열기</button>
+      <button id="reset" type="button">기본값으로</button>
+      <p class="muted">
+        주소는 이 브라우저에만 저장됩니다. DSM 과 다른 도메인의 주소를 넣으면 브라우저가 창 안에서 로그인 쿠키를 막을 수 있습니다. 그럴 때는
+        "새 창에서 열기"를 쓰세요.
+      </p>
+    </div>
+    <script>
+      (function () {
+        var KEY = "famtable.dsmBase";
+        var frame = document.getElementById("frame");
+        var setup = document.getElementById("setup");
+        var addr = document.getElementById("addr");
+        var input = document.getElementById("url");
+        var why = document.getElementById("why");
+        var https = location.protocol === "https:";
+        var host = location.hostname;
+        var defaults = https ? ["https://" + host + ":7897"] : ["http://" + host + ":7227"];
+        var current = "";
+
+        function saved() {
+          try {
+            return localStorage.getItem(KEY) || "";
+          } catch (e) {
+            return "";
+          }
+        }
+        function store(v) {
+          try {
+            if (v) localStorage.setItem(KEY, v);
+            else localStorage.removeItem(KEY);
+          } catch (e) {}
+        }
+        function clean(v) {
+          return String(v || "")
+            .trim()
+            .replace(/\/+$/, "");
+        }
+        // 서버가 닿는지 확인 (CORS 헤더가 없어도 no-cors 요청은 도달 여부를 알려 준다)
+        function reachable(base) {
+          var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+          var timer = setTimeout(function () {
+            if (ctl) ctl.abort();
+          }, 4000);
+          return fetch(base + "/api/health", { mode: "no-cors", cache: "no-store", signal: ctl ? ctl.signal : undefined })
+            .then(function () {
+              clearTimeout(timer);
+              return true;
+            })
+            .catch(function () {
+              clearTimeout(timer);
+              return false;
+            });
+        }
+        function show(base) {
+          current = base;
+          addr.textContent = base + "/";
+          setup.hidden = true;
+          frame.hidden = false;
+          frame.src = base + "/";
+        }
+        function ask(message) {
+          frame.hidden = true;
+          setup.hidden = false;
+          why.textContent = message;
+          input.value = saved() || defaults[0];
+          addr.textContent = "";
+        }
+        function tryList(list, i) {
+          if (i >= list.length) {
+            ask(
+              https
+                ? "DSM 을 HTTPS 로 여셨습니다. 이 창 안에 넣으려면 FamTable 도 HTTPS 주소여야 합니다. DSM 역방향 프록시로 만든 FamTable 의 HTTPS 주소를 입력하세요."
+                : "FamTable 서버(포트 7227)에 연결하지 못했습니다. 패키지가 실행 중인지 확인하거나 주소를 직접 입력하세요.",
+            );
+            return;
+          }
+          reachable(list[i]).then(function (ok) {
+            if (ok) show(list[i]);
+            else tryList(list, i + 1);
+          });
+        }
+
+        document.getElementById("save").onclick = function () {
+          var v = clean(input.value);
+          if (!/^https?:\/\//.test(v)) {
+            why.textContent = "http:// 또는 https:// 로 시작하는 주소를 입력하세요.";
+            return;
+          }
+          if (https && v.indexOf("https://") !== 0) {
+            why.textContent = "DSM 을 HTTPS 로 연 상태에서는 https:// 주소만 창 안에 넣을 수 있습니다.";
+            return;
+          }
+          store(v);
+          show(v);
+        };
+        document.getElementById("reset").onclick = function () {
+          store("");
+          tryList(defaults, 0);
+        };
+        document.getElementById("change").onclick = function () {
+          ask("FamTable 주소를 바꿉니다.");
+        };
+        document.getElementById("open").onclick = function () {
+          var base = current || clean(input.value) || defaults[0];
+          window.open(base + "/", "_blank");
+        };
+
+        var s = clean(saved());
+        tryList(s ? [s].concat(defaults) : defaults, 0);
+      })();
+    </script>
+  </body>
+</html>

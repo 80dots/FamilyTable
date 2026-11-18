@@ -1,0 +1,5 @@
+#!/bin/sh
+. "$(dirname "$0")/common.sh"
+# 공유 폴더(FamTable)의 DB 는 보존한다. 완전히 지우려면 사용자가 공유 폴더를 직접 삭제.
+log INFO "postuninst: 데이터는 ${SHARE_DIR} 에 보존됨"
+exit 0

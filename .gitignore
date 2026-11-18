@@ -1,0 +1,23 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.pnpm-store/
+
+# 런타임 데이터 (로컬 개발)
+var/
+
+# SPK 빌드 산출물과 다운로드한 바이너리 캐시
+packaging/spk/.cache/
+
+# 환경 파일
+.env
+.env.*
+!.env.example
+
+# OS / 에디터
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+

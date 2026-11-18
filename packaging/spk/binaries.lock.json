@@ -1,0 +1,12 @@
+{
+  "node": {
+    "url": "https://unofficial-builds.nodejs.org/download/release/v22.23.4/node-v22.23.4-linux-x64-glibc-217.tar.gz",
+    "sha256": "d78ff597c40339cd3f40c7f33abe7a46a16c30899c3323a90263e4f028acf870",
+    "fetchedAt": "2026-11-09T08:12:36.806Z"
+  },
+  "claude": {
+    "url": "https://registry.npmjs.org/@anthropic-ai/claude-code/-/claude-code-2.1.112.tgz",
+    "sha256": "84379969ea53a0e5fd231a8f77debe4c7cb17dd971f4809d10d33f9aeca5de09",
+    "fetchedAt": "2026-11-13T14:08:32.879Z"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$comment": "SPK에 동봉할 리눅스 x86_64 실행 파일. sha256 은 binaries.lock.json 에 기록하고, 이후 빌드는 그 값과 비교한다. NODE_VERSION / NODE_FLAVOR 환경변수로 Node 버전과 glibc 변형을 바꿀 수 있다. MyTube 패키지가 DS1513+ 실기에서 확인한 것과 같은 판을 쓴다.",
+  "node": {
+    "$comment": "DSM 7.1 의 glibc 는 2.26 이라 공식 빌드(2.28 이상)는 돌지 않는다 → unofficial-builds 의 glibc-217 변형. node:sqlite 를 플래그 없이 쓰려면 22.13 이상이어야 한다.",
+    "version": "22.23.4",
+    "flavor": "glibc-217",
+    "flavors": {
+      "official": "https://nodejs.org/dist/v{version}/node-v{version}-linux-x64.tar.gz",
+      "glibc-217": "https://unofficial-builds.nodejs.org/download/release/v{version}/node-v{version}-linux-x64-glibc-217.tar.gz"
+    },
+    "archive": "tar.gz",
+    "extract": "node-v{version}-linux-x64*/bin/node",
+    "target": "node"
+  },
+  "claude": {
+    "$comment": "Claude Code (NAS 가 직접 실행해 AI 작업을 처리한다). Node 로 도는 마지막 판(2.1.112)에 묶는다: 그 뒤의 판은 네이티브 실행 파일이라 DS1513+ 의 CPU(SSE4.2 없음)와 커널(3.10)에서 실행되지 않는다. 동봉 Node 로 node claude/cli.js -p 로 실행한다. vendor(ripgrep 등)는 도구를 쓰지 않으므로 뺀다.",
+    "url": "https://registry.npmjs.org/@anthropic-ai/claude-code/-/claude-code-2.1.112.tgz",
+    "archive": "tar.gz",
+    "extractDir": true,
+    "target": "claude",
+    "prune": ["vendor", "sdk-tools.d.ts"]
+  }
+}
