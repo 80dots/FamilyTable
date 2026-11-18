@@ -19,6 +19,7 @@ import {
   createTable,
   deleteRow,
   deleteTable,
+  getAutocomplete,
   getFamilyView,
   getMonthView,
   importPreviousMonth,
@@ -146,6 +147,10 @@ export async function ledgerRoutes(app: FastifyInstance) {
     deleteRow(request.user!, request.params.id);
     return { ok: true };
   });
+
+  // ---- 자동 완성 ----
+  /** 이름·내용 칸에서 고를 수 있게, 내가 지금까지 적은 값들을 준다 */
+  app.get("/api/ledger/autocomplete", async (request) => getAutocomplete(request.user!));
 
   // ---- 말로 적기 (AI) ----
   // 제안만 돌려준다. 표에 들어가는 것은 구성원이 확인해 위의 줄 만들기로 넣을 때다

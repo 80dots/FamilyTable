@@ -430,6 +430,15 @@ export interface FamilyLedgerView {
   members: FamilyLedgerMember[];
 }
 
+/**
+ * 이름·내용 칸의 자동 완성에 쓸 값들: 내가 지금까지(다른 표, 지난 달들 포함) 적은 것.
+ * 자주 적은 것, 최근에 적은 것이 앞에 온다. 남이 적은 값은 들어가지 않는다.
+ */
+export interface LedgerAutocomplete {
+  name: string[];
+  memo: string[];
+}
+
 /** 말로 적은 내용을 AI 가 줄로 바꾼 제안. 구성원이 확인해야 표에 들어간다 */
 export interface LedgerSuggestion {
   date: string | null;

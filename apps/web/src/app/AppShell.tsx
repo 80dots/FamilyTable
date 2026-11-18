@@ -18,7 +18,7 @@ export function AppShell() {
   const qc = useQueryClient();
   const realtime = useRealtimeState();
   // 가계부는 표를 여러 개 나란히 놓으므로 화면을 넓게 쓴다
-  const wide = useLocation().pathname.startsWith("/ledger");
+  const wide = useLocation().pathname === "/ledger";
 
   useEffect(() => {
     startRealtime();

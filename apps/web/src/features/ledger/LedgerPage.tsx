@@ -1,8 +1,13 @@
-import { useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useMemo, useState, type ReactNode } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, CopyPlus, Loader2, Lock, LockOpen, Plus } from "lucide-react";
-import { summarizeLedger, type LedgerCategory, type LedgerTable } from "@famtable/shared";
+import { ChevronLeft, ChevronRight, CopyPlus, Loader2, Lock, LockOpen, Plus, Settings } from "lucide-react";
+import {
+  summarizeLedger,
+  type LedgerAutocomplete,
+  type LedgerCategory,
+  type LedgerTable,
+} from "@famtable/shared";
 import { api, errorMessage } from "@/lib/api";
 import { currentYearMonth, isYearMonth, monthLabel, shiftMonth, won } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -10,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/Segmented";
 import { CategoryBreakdown, Summary } from "./parts";
-import { monthKey } from "./store";
+import { monthKey, useLiveTables } from "./store";
 import { TableCard } from "./TableCard";
 import { TableDialog, type TableTarget } from "./TableDialog";
 
@@ -128,6 +133,30 @@ function TableBoard({
   );
 }
 
+const NO_TABLES: LedgerTable[] = [];
+
+/** 서버가 준 자동 완성 값 뒤에, 이 달의 표에 적혀 있지만 거기에 없는 값을 붙인다 */
+function mergeAutocomplete(
+  past: LedgerAutocomplete | undefined,
+  tables: LedgerTable[],
+): LedgerAutocomplete {
+  const merge = (key: "name" | "memo") => {
+    const known = past?.[key] ?? [];
+    const seen = new Set(known);
+    const fresh: string[] = [];
+    for (const t of tables)
+      for (const r of t.rows) {
+        const v = r[key].trim();
+        if (v && !seen.has(v)) {
+          seen.add(v);
+          fresh.push(v);
+        }
+      }
+    return [...known, ...fresh];
+  };
+  return { name: merge("name"), memo: merge("memo") };
+}
+
 /** 내 가계부의 한 달: 합, 표들, 분류별 지출, 마감 */
 function MyLedger({ yearMonth, categories }: { yearMonth: string; categories: LedgerCategory[] }) {
   const qc = useQueryClient();
@@ -137,6 +166,17 @@ function MyLedger({ yearMonth, categories }: { yearMonth: string; categories: Le
   const q = useQuery({ queryKey: monthKey(yearMonth), queryFn: () => api.ledger.month(yearMonth) });
   // AI 가 켜져 있을 때만 표에 말로 적기 단추를 둔다
   const ai = useQuery({ queryKey: ["ai", "status"], queryFn: api.ai.status, staleTime: 5 * 60_000 });
+  // 이름·내용 칸의 자동 완성: 서버가 준 "전에 적은 값"(다른 표·지난 달 포함)에, 이 달에 방금 적은 값을 더한다.
+  // 줄을 저장할 때마다 다시 받지 않도록 가계부의 다른 조회와 열쇠를 달리한다
+  const past = useQuery({
+    queryKey: ["ledger-autocomplete"],
+    queryFn: api.ledger.autocomplete,
+    staleTime: 10 * 60_000,
+  });
+  const tables = q.data?.tables ?? NO_TABLES;
+  const autocomplete = useMemo(() => mergeAutocomplete(past.data, tables), [past.data, tables]);
+  // 합계는 지금 적고 있는(아직 저장되지 않은) 값까지 넣어 계산한다 → 글자를 치는 즉시 바뀐다
+  const liveTables = useLiveTables(tables);
   const setStatus = useMutation({
     mutationFn: (close: boolean) =>
       close ? api.ledger.closeMonth(yearMonth) : api.ledger.reopenMonth(yearMonth),
@@ -154,7 +194,7 @@ function MyLedger({ yearMonth, categories }: { yearMonth: string; categories: Le
   if (q.isError) return <ErrorText error={q.error} />;
   const month = q.data;
   const closed = month.status === "closed";
-  const { totals, byCategory } = summarizeLedger(month.tables);
+  const { totals, byCategory } = summarizeLedger(liveTables);
   const newTable = (
     <Button variant="outline" size="sm" className="shrink-0" onClick={() => setTarget({ mode: "new" })}>
       <Plus />표 만들기
@@ -210,6 +250,7 @@ function MyLedger({ yearMonth, categories }: { yearMonth: string; categories: Le
                 categories={categories}
                 readOnly={closed}
                 aiEnabled={ai.data?.enabled ?? false}
+                autocomplete={autocomplete}
                 onEdit={(table) => setTarget({ mode: "edit", table })}
               />
             )}
@@ -333,7 +374,16 @@ export function LedgerPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
-        <h1 className="text-2xl font-semibold">가계부</h1>
+        <div className="flex items-center justify-between gap-2 md:order-last md:ml-auto">
+          <h1 className="text-2xl font-semibold md:hidden">가계부</h1>
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/ledger/settings">
+              <Settings />
+              가계부 설정
+            </Link>
+          </Button>
+        </div>
+        <h1 className="hidden shrink-0 text-2xl font-semibold whitespace-nowrap md:block">가계부</h1>
         <Segmented
           label="보기"
           className="md:w-72"

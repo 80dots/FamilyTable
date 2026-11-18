@@ -6,7 +6,7 @@ import { LoginPage } from "@/pages/LoginPage";
 import { InvitePage } from "@/pages/InvitePage";
 import { HomePage } from "@/pages/HomePage";
 import { LedgerPage } from "@/features/ledger/LedgerPage";
-import { CategoriesPage } from "@/features/ledger/CategoriesPage";
+import { LedgerSettingsPage } from "@/features/ledger/LedgerSettingsPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { MembersPage } from "@/pages/MembersPage";
 import { SystemPage } from "@/pages/SystemPage";
@@ -34,8 +34,10 @@ export default function App() {
       >
         <Route index element={<HomePage />} />
         <Route path="ledger" element={<LedgerPage />} />
+        <Route path="ledger/settings" element={<LedgerSettingsPage />} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="settings/ledger-categories" element={<CategoriesPage />} />
+        {/* 분류 편집이 가계부 설정으로 옮겨 갔다: 옛 주소로 들어오면 새 자리로 보낸다 */}
+        <Route path="settings/ledger-categories" element={<Navigate to="/ledger/settings" replace />} />
         <Route
           path="settings/members"
           element={

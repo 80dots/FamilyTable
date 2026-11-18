@@ -5,6 +5,7 @@ import {
   type CreateLedgerRow,
   type FamilyLedgerMember,
   type FamilyLedgerView,
+  type LedgerAutocomplete,
   type LedgerCategory,
   type LedgerColumn,
   type LedgerKind,
@@ -632,6 +633,27 @@ export function deleteRow(user: User, id: string) {
   assertOpen(user.id, table.year_month);
   run(`UPDATE ledger_rows SET deleted_at = ${NOW_SQL}, updated_at = ${NOW_SQL} WHERE id = ?`, id);
   publishTableChange(table);
+}
+
+/** 한 칸의 자동 완성에 내주는 값의 수 */
+const AUTOCOMPLETE_MAX = 500;
+
+/**
+ * 이름·내용 칸의 자동 완성에 쓸 값: 내 모든 표(다른 표, 지난 달들)에 적어 둔 것.
+ * 자주 적은 것부터, 같으면 최근에 적은 것부터. 남의 표의 값은 넣지 않는다 (공개한 표라도)
+ */
+export function getAutocomplete(user: User): LedgerAutocomplete {
+  const values = (column: "name" | "memo") =>
+    all<{ v: string }>(
+      `SELECT r.${column} AS v
+         FROM ledger_rows r JOIN ledger_tables t ON t.id = r.table_id
+        WHERE t.owner_id = ? AND t.deleted_at IS NULL AND r.deleted_at IS NULL AND r.${column} <> ''
+        GROUP BY r.${column}
+        ORDER BY COUNT(*) DESC, MAX(r.updated_at) DESC
+        LIMIT ${AUTOCOMPLETE_MAX}`,
+      user.id,
+    ).map((r) => r.v);
+  return { name: values("name"), memo: values("memo") };
 }
 
 /** 말로 적기가 쓴다: 내 표의 달과 열을 알려 준다 (남의 표면 404) */

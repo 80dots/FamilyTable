@@ -16,6 +16,7 @@ import type {
   InviteInfo,
   LedgerAssistInput,
   LedgerAssistResult,
+  LedgerAutocomplete,
   LedgerCategory,
   LedgerMonthView,
   LedgerRow,
@@ -112,6 +113,8 @@ export const api = {
       req<LedgerRow>("PATCH", `/api/ledger/rows/${enc(id)}`, b),
     deleteRow: (id: string) => req<{ ok: true }>("DELETE", `/api/ledger/rows/${enc(id)}`),
     family: (ym: string) => req<FamilyLedgerView>("GET", `/api/ledger/family/${enc(ym)}`),
+    /** 이름·내용 칸의 자동 완성에 쓸, 내가 전에 적은 값들 */
+    autocomplete: () => req<LedgerAutocomplete>("GET", "/api/ledger/autocomplete"),
     /** 말로 적은 글을 줄의 제안으로 바꾼다 (AI). 표에는 아무것도 적지 않는다 */
     assist: (b: LedgerAssistInput) => req<LedgerAssistResult>("POST", "/api/ledger/assist", b),
     assistWarm: () => req<{ ok: true }>("POST", "/api/ledger/assist/warm"),

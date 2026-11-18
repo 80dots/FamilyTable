@@ -132,8 +132,12 @@ function AddCategory({ kind }: { kind: LedgerKind }) {
   );
 }
 
-/** 가계부 분류 관리. 분류는 가족이 함께 쓰므로 누구나 고칠 수 있다 */
-export function CategoriesPage() {
+/**
+ * 가계부 설정. 가계부 화면의 톱니바퀴로 들어온다.
+ * 지금은 분류 편집이 있다: 표의 "분류" 열에서 고르는 항목들. 가족이 함께 쓰므로 누구나 고칠 수 있다.
+ * 가계부에 설정이 더 생기면 이 화면에 구역을 더한다.
+ */
+export function LedgerSettingsPage() {
   const q = useQuery({ queryKey: ["ledger", "categories"], queryFn: api.ledger.categories });
   const all = q.data ?? [];
   const archived = all.filter((c) => c.archived);
@@ -142,15 +146,19 @@ export function CategoriesPage() {
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
         <Link
-          to="/settings"
+          to="/ledger"
           className="text-muted-foreground hover:text-foreground flex items-center gap-1 self-start text-sm"
         >
           <ChevronLeft className="size-4" />
-          설정
+          가계부
         </Link>
-        <h1 className="text-2xl font-semibold">가계부 분류</h1>
+        <h1 className="text-2xl font-semibold">가계부 설정</h1>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold">분류</h2>
         <p className="text-muted-foreground text-sm">
-          분류는 가족이 함께 씁니다. 표에 "분류" 열을 두면 줄마다 고를 수 있고, 통합 가계부에서 분류별로 모아 봅니다.
+          표의 "분류" 열에서 고르는 항목입니다. 가족이 함께 쓰고, 통합 가계부에서 분류별로 모아 봅니다.
         </p>
       </div>
 
@@ -164,7 +172,7 @@ export function CategoriesPage() {
         <>
           {(["expense", "income"] as const).map((kind) => (
             <section key={kind} className="flex flex-col gap-3">
-              <h2 className="text-muted-foreground text-sm font-medium">{KIND_LABEL[kind]} 분류</h2>
+              <h3 className="text-muted-foreground text-sm font-medium">{KIND_LABEL[kind]} 분류</h3>
               <ul className="flex flex-col divide-y rounded-xl border">
                 {all
                   .filter((c) => c.kind === kind && !c.archived)
@@ -177,9 +185,9 @@ export function CategoriesPage() {
           ))}
           {archived.length > 0 && (
             <section className="flex flex-col gap-3">
-              <h2 className="text-muted-foreground text-sm font-medium">숨긴 분류</h2>
+              <h3 className="text-muted-foreground text-sm font-medium">숨긴 분류</h3>
               <p className="text-muted-foreground text-sm">
-                새 항목에는 쓸 수 없고, 이미 적은 항목에는 그대로 남아 있습니다.
+                새로 고를 수 없고, 이미 그 분류로 적은 줄에는 그대로 남아 있습니다.
               </p>
               <ul className="flex flex-col divide-y rounded-xl border">
                 {archived.map((c) => (
