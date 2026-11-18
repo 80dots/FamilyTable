@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Home, Settings, Wallet, type LucideIcon } from "lucide-react";
 import { onServerEvent, startRealtime, stopRealtime, useRealtimeState } from "@/lib/realtime";
@@ -17,6 +17,8 @@ const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
 export function AppShell() {
   const qc = useQueryClient();
   const realtime = useRealtimeState();
+  // 가계부는 표를 여러 개 나란히 놓으므로 화면을 넓게 쓴다
+  const wide = useLocation().pathname.startsWith("/ledger");
 
   useEffect(() => {
     startRealtime();
@@ -68,7 +70,7 @@ export function AppShell() {
             서버와 연결이 끊겼습니다. 다시 연결하는 중입니다.
           </p>
         )}
-        <main className="mx-auto w-full max-w-3xl flex-1 p-4 pb-24 md:p-8">
+        <main className={cn("mx-auto w-full flex-1 p-4 pb-24 md:p-8", wide ? "max-w-[100rem]" : "max-w-3xl")}>
           <Outlet />
         </main>
       </div>

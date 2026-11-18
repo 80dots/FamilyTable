@@ -7,6 +7,7 @@ import type {
   LedgerAssistResult,
   LedgerCategory,
   LedgerMonthView,
+  LedgerTable,
 } from "@famtable/shared";
 import { startTestApp, type TestApp } from "../../testing.js";
 
@@ -23,10 +24,13 @@ let setFake: (fn: ((req: { system: string; prompt: string }) => Promise<unknown>
 
 const call: TestApp["call"] = (...args) => t.call(...args);
 const cat = (name: string) => categories.find((c) => c.name === name)!;
+/** 아빠의 11월 표와 9월 표 (제안의 날짜는 표의 달을 따른다) */
+let novTable = "";
+let sepTable = "";
 const ask = (text: string, over: Record<string, unknown> = {}) =>
   call<LedgerAssistResult & { error?: string }>(dad, "POST", "/api/ledger/assist", {
     text,
-    yearMonth: "2026-11",
+    tableId: novTable,
     today: "2026-11-18",
     ...over,
   });
@@ -36,6 +40,16 @@ before(async () => {
   ({ dad, mom } = await t.signUpFamily());
   categories = (await call<LedgerCategory[]>(dad, "GET", "/api/ledger/categories")).body;
   ({ setAiFakeForTests: setFake } = await import("../../core/ai/index.js"));
+  const make = async (yearMonth: string) =>
+    (
+      await call<LedgerTable>(dad, "POST", "/api/ledger/tables", {
+        yearMonth,
+        name: "생활비",
+        columns: ["date", "name", "category", "amount"],
+      })
+    ).body.id;
+  sepTable = await make("2026-09");
+  novTable = await make("2026-11");
 });
 
 after(() => {
@@ -136,50 +150,57 @@ test("말로 적은 글을 제안으로 바꾸되, AI 의 답은 다시 확인�
   assert.equal(s.length, 6, "0원과 음수는 버린다");
 
   assert.deepEqual(s[0], {
-    yearMonth: "2026-11",
-    occurredOn: "2026-11-17",
+    date: "2026-11-17",
     kind: "expense",
     amount: 53000,
     categoryId: cat("식비").id,
     memo: "이마트 장보기",
-    visibility: "family",
   });
-  // 날짜를 말하지 않았고 이번 달을 보고 있다 → 오늘
-  assert.equal(s[1]?.occurredOn, "2026-11-18");
+  // 날짜를 말하지 않았고 이번 달의 표다 → 오늘
+  assert.equal(s[1]?.date, "2026-11-18");
   assert.equal(s[1]?.categoryId, cat("급여").id);
-  // 모르는 분류: 비워 두고 비공개로 시작한다. 금액은 정수로
-  assert.deepEqual([s[2]?.categoryId, s[2]?.visibility, s[2]?.amount], [null, "private", 12000]);
+  // 모르는 분류: 비워 둔다. 금액은 정수로
+  assert.deepEqual([s[2]?.categoryId, s[2]?.amount], [null, 12000]);
   assert.equal(s[3]?.categoryId, null, "종류가 다른 분류는 잇지 않는다");
   // 없는 날짜와 터무니없는 날짜는 버리고 오늘로
-  assert.equal(s[4]?.occurredOn, "2026-11-18");
-  assert.equal(s[5]?.occurredOn, "2026-11-18");
+  assert.equal(s[4]?.date, "2026-11-18");
+  assert.equal(s[5]?.date, "2026-11-18");
 
   // 모델에게는 오늘 날짜와 분류 이름, 그리고 구성원의 글이 간다
   assert.match(seen.prompt, /오늘: 2026-11-18 \(수요일\)/);
   assert.match(seen.prompt, /지출 분류: 식비, /);
   assert.match(seen.prompt, /어제 이마트 5만3천원/);
 
-  // 제안은 제안일 뿐이다: 가계부에는 아무것도 들어가지 않았다
+  // 제안은 제안일 뿐이다: 표에는 아무것도 들어가지 않았다
   const month = (await call<LedgerMonthView>(dad, "GET", "/api/ledger/months/2026-11")).body;
-  assert.equal(month.entries.length, 0);
+  assert.deepEqual(month.tables.map((x) => x.rows.length), [0]);
 });
 
-test("다른 달을 보고 있으면 날짜 없는 항목은 그 달에 날짜 없이 들어간다", async () => {
+test("다른 달의 표에는 그 달 안의 날짜만 넣고, 나머지는 날짜 없이 둔다", async () => {
   setFake(async () => ({
     entries: [
       { kind: "expense", amount: 800000, category: "주거·통신", date: null, memo: "관리비" },
-      { kind: "expense", amount: 9000, category: "식비", date: "2026-10-03", memo: "점심" },
+      { kind: "expense", amount: 9000, category: "식비", date: "2026-09-03", memo: "점심" },
+      // 표의 달(9월) 밖의 날짜는 그 표에 적을 수 없다
+      { kind: "expense", amount: 7000, category: "식비", date: "2026-10-03", memo: "다른 달" },
     ],
   }));
-  const res = await ask("관리비 80만원", { yearMonth: "2026-09" });
+  const res = await ask("관리비 80만원", { tableId: sepTable });
   assert.deepEqual(
-    res.body.suggestions.map((x) => [x.yearMonth, x.occurredOn]),
-    [
-      ["2026-09", null],
-      // 날짜를 말했으면 그 날짜의 달로 간다
-      ["2026-10", "2026-10-03"],
-    ],
+    res.body.suggestions.map((x) => x.date),
+    [null, "2026-09-03", null],
   );
+});
+
+test("없는 표나 남의 표에는 말로 적을 수 없다", async () => {
+  setFake(async () => ({ entries: [] }));
+  assert.equal((await ask("점심", { tableId: "nope" })).status, 404);
+  const res = await call(mom, "POST", "/api/ledger/assist", {
+    text: "점심",
+    tableId: novTable,
+    today: "2026-11-18",
+  });
+  assert.equal(res.status, 404);
 });
 
 test("AI 의 답이 약속한 모양이 아니면 실패로 알린다", async () => {

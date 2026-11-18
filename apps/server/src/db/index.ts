@@ -7,7 +7,8 @@ export type Row = Record<string, unknown>;
 
 let db: DatabaseSync | null = null;
 
-export function openDb(file: string): DatabaseSync {
+/** upTo: 스키마를 이 판까지만 올린다 (옛 판의 DB 를 만들어 변환을 시험할 때) */
+export function openDb(file: string, upTo = migrations.length): DatabaseSync {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const d = new DatabaseSync(file);
   d.exec("PRAGMA journal_mode = WAL");
@@ -16,21 +17,23 @@ export function openDb(file: string): DatabaseSync {
   d.exec("PRAGMA synchronous = NORMAL");
   d.exec("PRAGMA foreign_keys = ON");
   d.exec("PRAGMA busy_timeout = 5000");
-  migrate(d);
+  migrate(d, upTo);
   db = d;
   // 앞서 열었던 DB 의 문장은 새 DB 에서 쓸 수 없다
   statements.clear();
   return d;
 }
 
-function migrate(d: DatabaseSync) {
+function migrate(d: DatabaseSync, upTo: number) {
   const row = d.prepare("PRAGMA user_version").get() as { user_version: number };
   let version = Number(row.user_version ?? 0);
-  while (version < migrations.length) {
-    const sql = migrations[version]!;
+  while (version < upTo) {
+    const step = migrations[version]!;
     d.exec("BEGIN");
     try {
-      d.exec(sql);
+      // SQL 글이면 그대로 실행하고, 함수면 DB 를 넘겨 준다 (데이터를 다른 모양으로 옮길 때)
+      if (typeof step === "string") d.exec(step);
+      else step(d);
       d.exec(`PRAGMA user_version = ${version + 1}`);
       d.exec("COMMIT");
     } catch (err) {

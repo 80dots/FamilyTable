@@ -1,26 +1,33 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import {
   createCategorySchema,
+  createLedgerRowSchema,
+  createLedgerTableSchema,
   ledgerAssistSchema,
-  ledgerEntryInputSchema,
+  ledgerRowPatchSchema,
   patchCategorySchema,
+  patchLedgerTableSchema,
   yearMonthSchema,
   type LedgerAssistResult,
 } from "@famtable/shared";
 import { requireAuth } from "../../auth/guards.js";
 import { AiError } from "../../core/ai/index.js";
-import { assistWarm, suggestEntries } from "./assist.js";
+import { assistWarm, suggestRows } from "./assist.js";
 import {
   createCategory,
-  createEntry,
-  deleteEntry,
+  createRow,
+  createTable,
+  deleteRow,
+  deleteTable,
   getFamilyView,
   getMonthView,
+  importPreviousMonth,
   LedgerError,
   listCategories,
   setMonthStatus,
   updateCategory,
-  updateEntry,
+  updateRow,
+  updateTable,
 } from "./service.js";
 
 /** 주소의 "2026-11" 을 확인한다. 잘못됐으면 400 을 보내고 null */
@@ -31,7 +38,8 @@ function parseMonth(value: string, reply: FastifyReply): string | null {
   return null;
 }
 
-const ENTRY_HINT = "금액, 분류, 날짜를 확인하세요";
+const TABLE_HINT = "표 이름(1~30자)과 열을 확인하세요. 금액 열은 꼭 있어야 합니다";
+const ROW_HINT = "금액, 날짜, 글의 길이를 확인하세요";
 
 /** 말로 적기는 구성원당 10분에 30번까지 (구독 한도·API 요금을 한 사람이 다 쓰지 않게) */
 const ASSIST_WINDOW_MS = 10 * 60_000;
@@ -45,6 +53,9 @@ function assistRate(userId: string): boolean {
   assistCalls.set(userId, recent);
   return true;
 }
+
+type IdParams = { Params: { id: string } };
+type MonthParams = { Params: { ym: string } };
 
 export async function ledgerRoutes(app: FastifyInstance) {
   // 가계부는 로그인한 구성원만 쓴다
@@ -66,58 +77,84 @@ export async function ledgerRoutes(app: FastifyInstance) {
     return createCategory(body.data);
   });
 
-  app.patch<{ Params: { id: string } }>("/api/ledger/categories/:id", async (request, reply) => {
+  app.patch<IdParams>("/api/ledger/categories/:id", async (request, reply) => {
     const body = patchCategorySchema.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: "분류 이름(1~20자)을 확인하세요" });
     return updateCategory(request.params.id, body.data);
   });
 
-  // ---- 내 가계부 ----
-  app.get<{ Params: { ym: string } }>("/api/ledger/months/:ym", async (request, reply) => {
+  // ---- 내 가계부의 한 달 ----
+  app.get<MonthParams>("/api/ledger/months/:ym", async (request, reply) => {
     const ym = parseMonth(request.params.ym, reply);
     if (!ym) return;
     return getMonthView(request.user!, ym);
   });
 
-  app.post<{ Params: { ym: string } }>("/api/ledger/months/:ym/close", async (request, reply) => {
+  app.post<MonthParams>("/api/ledger/months/:ym/close", async (request, reply) => {
     const ym = parseMonth(request.params.ym, reply);
     if (!ym) return;
     setMonthStatus(request.user!, ym, "closed");
     return getMonthView(request.user!, ym);
   });
 
-  app.post<{ Params: { ym: string } }>("/api/ledger/months/:ym/reopen", async (request, reply) => {
+  app.post<MonthParams>("/api/ledger/months/:ym/reopen", async (request, reply) => {
     const ym = parseMonth(request.params.ym, reply);
     if (!ym) return;
     setMonthStatus(request.user!, ym, "open");
     return getMonthView(request.user!, ym);
   });
 
-  app.post("/api/ledger/entries", async (request, reply) => {
-    const body = ledgerEntryInputSchema.safeParse(request.body);
-    if (!body.success) return reply.code(400).send({ error: ENTRY_HINT });
-    return createEntry(request.user!, body.data);
+  /** 표가 없는 달에 지난달 표를 가져온다 (고정비 줄만 내용까지) */
+  app.post<MonthParams>("/api/ledger/months/:ym/import-previous", async (request, reply) => {
+    const ym = parseMonth(request.params.ym, reply);
+    if (!ym) return;
+    return importPreviousMonth(request.user!, ym);
   });
 
-  app.put<{ Params: { id: string } }>("/api/ledger/entries/:id", async (request, reply) => {
-    const body = ledgerEntryInputSchema.safeParse(request.body);
-    if (!body.success) return reply.code(400).send({ error: ENTRY_HINT });
-    return updateEntry(request.user!, request.params.id, body.data);
+  // ---- 표 ----
+  app.post("/api/ledger/tables", async (request, reply) => {
+    const body = createLedgerTableSchema.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: TABLE_HINT });
+    return createTable(request.user!, body.data);
   });
 
-  app.delete<{ Params: { id: string } }>("/api/ledger/entries/:id", async (request) => {
-    deleteEntry(request.user!, request.params.id);
+  app.patch<IdParams>("/api/ledger/tables/:id", async (request, reply) => {
+    const body = patchLedgerTableSchema.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: TABLE_HINT });
+    return updateTable(request.user!, request.params.id, body.data);
+  });
+
+  app.delete<IdParams>("/api/ledger/tables/:id", async (request) => {
+    deleteTable(request.user!, request.params.id);
+    return { ok: true };
+  });
+
+  // ---- 줄 ----
+  app.post<IdParams>("/api/ledger/tables/:id/rows", async (request, reply) => {
+    const body = createLedgerRowSchema.safeParse(request.body ?? {});
+    if (!body.success) return reply.code(400).send({ error: ROW_HINT });
+    return createRow(request.user!, request.params.id, body.data);
+  });
+
+  app.patch<IdParams>("/api/ledger/rows/:id", async (request, reply) => {
+    const body = ledgerRowPatchSchema.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: ROW_HINT });
+    return updateRow(request.user!, request.params.id, body.data);
+  });
+
+  app.delete<IdParams>("/api/ledger/rows/:id", async (request) => {
+    deleteRow(request.user!, request.params.id);
     return { ok: true };
   });
 
   // ---- 말로 적기 (AI) ----
-  // 제안만 돌려준다. 가계부에 들어가는 것은 구성원이 확인해 위의 항목 쓰기로 적을 때다
+  // 제안만 돌려준다. 표에 들어가는 것은 구성원이 확인해 위의 줄 만들기로 넣을 때다
   app.post("/api/ledger/assist", async (request, reply): Promise<LedgerAssistResult | void> => {
     const body = ledgerAssistSchema.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: "적을 내용을 500자 안쪽으로 쓰세요" });
     if (!assistRate(request.user!.id))
       return reply.code(429).send({ error: "잠시 뒤에 다시 시도하세요" });
-    return { suggestions: await suggestEntries(body.data) };
+    return { suggestions: await suggestRows(request.user!, body.data) };
   });
 
   /** 입력 칸을 눌렀을 때 부른다: NAS 방식이면 Claude Code 를 미리 띄워 둔다 */
@@ -127,7 +164,7 @@ export async function ledgerRoutes(app: FastifyInstance) {
   });
 
   // ---- 통합 가계부 ----
-  app.get<{ Params: { ym: string } }>("/api/ledger/family/:ym", async (request, reply) => {
+  app.get<MonthParams>("/api/ledger/family/:ym", async (request, reply) => {
     const ym = parseMonth(request.params.ym, reply);
     if (!ym) return;
     return getFamilyView(ym);

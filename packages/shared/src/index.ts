@@ -160,6 +160,11 @@ export interface SystemInfo {
 // ---------------------------------------------------------------------------------------------
 // 가계부
 // ---------------------------------------------------------------------------------------------
+//
+// 가계부는 엑셀처럼 표로 적는다.
+//  - 구성원은 달마다 표를 여러 개 만든다. 표를 만들 때 어떤 열을 쓸지 고른다
+//  - 공개 범위는 표 단위다. 가족 공개인 표만 통합 가계부에 들어간다
+//  - 달이 바뀌면 지난달의 표가 그대로 복제되고, "고정비"로 표시한 줄만 내용까지 따라온다
 
 /** 귀속 월 "2026-11". 가계부는 월 단위로 적고 정산(마감)한다 */
 export const yearMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
@@ -169,80 +174,166 @@ export const ledgerKindSchema = z.enum(LEDGER_KINDS);
 export type LedgerKind = z.infer<typeof ledgerKindSchema>;
 
 export const LEDGER_AMOUNT_MAX = 999_999_999_999;
-export const LEDGER_MEMO_MAX = 100;
+export const LEDGER_TEXT_MAX = 100;
 export const LEDGER_CATEGORY_NAME_MAX = 20;
+export const LEDGER_TABLE_NAME_MAX = 30;
 
 /** 분류는 가족이 함께 쓴다 (구성원마다 다르면 통합 가계부에서 모아 볼 수 없다) */
 export interface LedgerCategory {
   id: string;
   kind: LedgerKind;
   name: string;
-  /** 이 분류로 새 항목을 적을 때 처음 골라져 있는 공개 범위 */
-  defaultVisibility: Visibility;
   sort: number;
-  /** 숨긴 분류: 새 항목에는 쓸 수 없고, 이미 적은 항목에는 그대로 남는다 */
+  /** 숨긴 분류: 새로 고를 수 없고, 이미 적은 줄에는 그대로 남는다 */
   archived: boolean;
 }
 
 export const createCategorySchema = z.object({
   kind: ledgerKindSchema,
   name: z.string().trim().min(1).max(LEDGER_CATEGORY_NAME_MAX),
-  defaultVisibility: visibilitySchema.default("private"),
 });
 export type CreateCategory = z.input<typeof createCategorySchema>;
 
 export const patchCategorySchema = z
   .object({
     name: z.string().trim().min(1).max(LEDGER_CATEGORY_NAME_MAX).optional(),
-    defaultVisibility: visibilitySchema.optional(),
     archived: z.boolean().optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined));
 export type PatchCategory = z.infer<typeof patchCategorySchema>;
 
-export interface LedgerEntry {
+/**
+ * 표에 둘 수 있는 열. 화면에는 이 순서로 놓인다.
+ *  kind:  수입/지출 구분. 이 열이 없는 표는 표의 defaultKind 한 가지로만 적는다
+ *  fixed: 고정비. 켠 줄은 다음 달 표로 내용까지 복사된다
+ */
+export const LEDGER_COLUMNS = [
+  "date",
+  "name",
+  "memo",
+  "kind",
+  "category",
+  "method",
+  "amount",
+  "fixed",
+] as const;
+export const ledgerColumnSchema = z.enum(LEDGER_COLUMNS);
+export type LedgerColumn = z.infer<typeof ledgerColumnSchema>;
+
+export const LEDGER_COLUMN_LABELS: Record<LedgerColumn, string> = {
+  date: "날짜",
+  name: "이름",
+  memo: "내용",
+  kind: "구분",
+  category: "분류",
+  method: "결제수단",
+  amount: "금액",
+  fixed: "고정비",
+};
+
+/** 처음 표를 만들 때 골라져 있는 열 */
+export const LEDGER_DEFAULT_COLUMNS: LedgerColumn[] = ["date", "name", "category", "amount", "fixed"];
+
+/** 고른 열을 화면 순서로 맞추고 겹친 것을 뺀다. 금액 열은 반드시 있어야 한다 (합계를 낼 수 없으면 가계부가 아니다) */
+export const ledgerColumnsSchema = z
+  .array(ledgerColumnSchema)
+  .refine((cols) => cols.includes("amount"))
+  .transform((cols) => LEDGER_COLUMNS.filter((c) => cols.includes(c)));
+
+/** 표의 한 줄. 표에 없는 열의 값은 비어 있다 (열을 뺐다가 다시 넣으면 값이 돌아온다) */
+export interface LedgerRow {
   id: string;
-  ownerId: string;
-  yearMonth: string;
-  /** "2026-11-18". 날짜 없이 그 달의 항목으로만 적을 수도 있다 (예: 이번 달 식비 합계) */
-  occurredOn: string | null;
-  kind: LedgerKind;
-  /** 원 단위 정수 */
-  amount: number;
-  categoryId: string;
+  tableId: string;
+  /** 표 안에서의 순서 (작은 것부터) */
+  position: number;
+  /** "2026-11-18". 그 표의 달 안이어야 한다 */
+  date: string | null;
+  name: string;
   memo: string;
-  visibility: Visibility;
-  createdAt: string;
+  kind: LedgerKind | null;
+  categoryId: string | null;
+  method: string;
+  /** 원 단위 정수. 아직 적지 않았으면 null (합계에 들어가지 않는다) */
+  amount: number | null;
+  fixed: boolean;
   updatedAt: string;
 }
 
-/** 날짜가 실제로 있는 날이고 그 달 안인가 */
-function dateInMonth(date: string, yearMonth: string): boolean {
-  if (!date.startsWith(`${yearMonth}-`)) return false;
-  const d = new Date(`${date}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === date;
-}
+/** 줄에 적는 값들 */
+export type LedgerRowCells = Pick<
+  LedgerRow,
+  "date" | "name" | "memo" | "kind" | "categoryId" | "method" | "amount" | "fixed"
+>;
 
-/** 항목 쓰기 (새로 만들 때와 고칠 때 같은 모양) */
-export const ledgerEntryInputSchema = z
+export const LEDGER_EMPTY_CELLS: LedgerRowCells = {
+  date: null,
+  name: "",
+  memo: "",
+  kind: null,
+  categoryId: null,
+  method: "",
+  amount: null,
+  fixed: false,
+};
+
+const ledgerText = z.string().trim().max(LEDGER_TEXT_MAX);
+
+/** 줄 고치기: 바꿀 칸만 보낸다 */
+export const ledgerRowPatchSchema = z
   .object({
-    yearMonth: yearMonthSchema,
-    occurredOn: z
+    date: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .nullable()
-      .default(null),
-    kind: ledgerKindSchema,
-    amount: z.number().int().min(1).max(LEDGER_AMOUNT_MAX),
-    categoryId: z.string().min(1).max(64),
-    memo: z.string().trim().max(LEDGER_MEMO_MAX).default(""),
-    visibility: visibilitySchema,
+      .nullable(),
+    name: ledgerText,
+    memo: ledgerText,
+    kind: ledgerKindSchema.nullable(),
+    categoryId: z.string().min(1).max(64).nullable(),
+    method: ledgerText,
+    amount: z.number().int().min(0).max(LEDGER_AMOUNT_MAX).nullable(),
+    fixed: z.boolean(),
   })
-  .refine((v) => v.occurredOn === null || dateInMonth(v.occurredOn, v.yearMonth), {
-    message: "날짜는 그 달 안이어야 합니다",
-    path: ["occurredOn"],
-  });
-export type LedgerEntryInput = z.input<typeof ledgerEntryInputSchema>;
+  .partial();
+export type LedgerRowPatch = z.infer<typeof ledgerRowPatchSchema>;
+
+/** 줄 만들기. beforeRowId 를 주면 그 줄 바로 위에 끼워 넣고, 없으면 맨 아래에 붙인다 */
+export const createLedgerRowSchema = ledgerRowPatchSchema.extend({
+  beforeRowId: z.string().min(1).max(64).nullable().optional(),
+});
+export type CreateLedgerRow = z.infer<typeof createLedgerRowSchema>;
+
+export interface LedgerTable {
+  id: string;
+  ownerId: string;
+  yearMonth: string;
+  name: string;
+  /** 표 단위의 공개 범위. family 면 통합 가계부에 들어간다 */
+  visibility: Visibility;
+  columns: LedgerColumn[];
+  /** "구분" 열이 없는 표에서 모든 줄의 종류. 열이 있으면 종류를 고르지 않은 줄에 쓴다 */
+  defaultKind: LedgerKind;
+  sort: number;
+  rows: LedgerRow[];
+}
+
+export const createLedgerTableSchema = z.object({
+  yearMonth: yearMonthSchema,
+  name: z.string().trim().min(1).max(LEDGER_TABLE_NAME_MAX),
+  columns: ledgerColumnsSchema,
+  defaultKind: ledgerKindSchema.default("expense"),
+  visibility: visibilitySchema.default("private"),
+});
+export type CreateLedgerTable = z.input<typeof createLedgerTableSchema>;
+
+export const patchLedgerTableSchema = z
+  .object({
+    name: z.string().trim().min(1).max(LEDGER_TABLE_NAME_MAX).optional(),
+    columns: ledgerColumnsSchema.optional(),
+    defaultKind: ledgerKindSchema.optional(),
+    visibility: visibilitySchema.optional(),
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined));
+export type PatchLedgerTable = z.input<typeof patchLedgerTableSchema>;
 
 export interface LedgerTotals {
   income: number;
@@ -252,10 +343,60 @@ export interface LedgerTotals {
 }
 
 export interface LedgerCategoryTotal {
-  categoryId: string;
+  /** 분류를 고르지 않은 줄은 null 로 모은다 */
+  categoryId: string | null;
   kind: LedgerKind;
   total: number;
   count: number;
+}
+
+/** 줄이 수입인지 지출인지: "구분" 열이 있으면 줄에서 고른 것, 없거나 고르지 않았으면 표의 종류 */
+export function ledgerRowKind(
+  table: Pick<LedgerTable, "columns" | "defaultKind">,
+  row: Pick<LedgerRowCells, "kind">,
+): LedgerKind {
+  return table.columns.includes("kind") ? (row.kind ?? table.defaultKind) : table.defaultKind;
+}
+
+/** 아무것도 적지 않은 줄인가 */
+export function ledgerRowIsBlank(row: LedgerRowCells): boolean {
+  return (
+    row.date === null &&
+    !row.name &&
+    !row.memo &&
+    row.kind === null &&
+    row.categoryId === null &&
+    !row.method &&
+    row.amount === null &&
+    !row.fixed
+  );
+}
+
+/**
+ * 표들의 합과 분류별 합. 금액을 적은 줄만 센다.
+ * 서버(통합 가계부)와 화면(적는 즉시 바뀌는 합계)이 같은 계산을 쓴다.
+ */
+export function summarizeLedger(
+  tables: (Pick<LedgerTable, "columns" | "defaultKind"> & { rows: LedgerRowCells[] })[],
+): { totals: LedgerTotals; byCategory: LedgerCategoryTotal[] } {
+  const totals: LedgerTotals = { income: 0, expense: 0, balance: 0 };
+  const map = new Map<string, LedgerCategoryTotal>();
+  for (const table of tables) {
+    const hasCategory = table.columns.includes("category");
+    for (const row of table.rows) {
+      if (row.amount === null) continue;
+      const kind = ledgerRowKind(table, row);
+      totals[kind] += row.amount;
+      const categoryId = hasCategory ? row.categoryId : null;
+      const key = `${kind}:${categoryId ?? ""}`;
+      const c = map.get(key) ?? { categoryId, kind, total: 0, count: 0 };
+      c.total += row.amount;
+      c.count++;
+      map.set(key, c);
+    }
+  }
+  totals.balance = totals.income - totals.expense;
+  return { totals, byCategory: [...map.values()].sort((a, b) => b.total - a.total) };
 }
 
 export type LedgerMonthStatus = "open" | "closed";
@@ -263,50 +404,48 @@ export type LedgerMonthStatus = "open" | "closed";
 /** 내 가계부의 한 달 */
 export interface LedgerMonthView {
   yearMonth: string;
-  /** closed: 정산을 마친 달. 마감을 풀기 전에는 항목을 고칠 수 없다 */
+  /** closed: 정산을 마친 달. 마감을 풀기 전에는 고칠 수 없다 */
   status: LedgerMonthStatus;
   closedAt: string | null;
-  entries: LedgerEntry[];
-  totals: LedgerTotals;
-  byCategory: LedgerCategoryTotal[];
+  tables: LedgerTable[];
+  /** 이 달에 표가 없고 앞선 달에 표가 있다 → "지난달 표 가져오기"를 쓸 수 있다 */
+  canImportPrevious: boolean;
 }
 
 export interface FamilyLedgerMember {
   userId: string;
   name: string;
   status: LedgerMonthStatus;
-  /** 이 구성원이 공개한 항목의 합 */
+  /** 이 구성원이 공개한 표의 합 */
   income: number;
   expense: number;
 }
 
-/** 통합 가계부의 한 달: 구성원들이 '가족 공개'로 적은 항목만 모은다 */
+/** 통합 가계부의 한 달: 구성원들이 "가족 공개"로 둔 표만 모은다 */
 export interface FamilyLedgerView {
   yearMonth: string;
-  entries: LedgerEntry[];
+  tables: LedgerTable[];
   totals: LedgerTotals;
   byCategory: LedgerCategoryTotal[];
   members: FamilyLedgerMember[];
 }
 
-/** 말로 적은 내용을 AI 가 항목으로 바꾼 제안. 구성원이 확인해야 가계부에 들어간다 */
+/** 말로 적은 내용을 AI 가 줄로 바꾼 제안. 구성원이 확인해야 표에 들어간다 */
 export interface LedgerSuggestion {
-  yearMonth: string;
-  occurredOn: string | null;
+  date: string | null;
   kind: LedgerKind;
   amount: number;
-  /** 맞는 분류를 찾지 못했으면 null (구성원이 고른다) */
+  /** 맞는 분류를 찾지 못했으면 null */
   categoryId: string | null;
   memo: string;
-  visibility: Visibility;
 }
 
 export const LEDGER_ASSIST_TEXT_MAX = 500;
 
 export const ledgerAssistSchema = z.object({
   text: z.string().trim().min(1).max(LEDGER_ASSIST_TEXT_MAX),
-  /** 보고 있는 달. 날짜를 말하지 않은 항목은 이 달에 넣는다 */
-  yearMonth: yearMonthSchema,
+  /** 줄을 넣을 표. 표의 달 밖의 날짜는 제안에서 뺀다 */
+  tableId: z.string().min(1).max(64),
   /** 이 기기의 오늘 날짜 ("어제", "지난주 금요일" 을 풀 때 기준) */
   today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });

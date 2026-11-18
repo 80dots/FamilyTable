@@ -1,17 +1,18 @@
 import * as z from "zod/v4";
 import {
   LEDGER_AMOUNT_MAX,
-  LEDGER_MEMO_MAX,
+  LEDGER_TEXT_MAX,
   type LedgerAssistInput,
   type LedgerCategory,
   type LedgerSuggestion,
+  type User,
 } from "@famtable/shared";
 import { aiJson, aiWarm } from "../../core/ai/index.js";
-import { listCategories } from "./service.js";
+import { getOwnTableInfo, listCategories } from "./service.js";
 
 /**
- * 말로 적기: "어제 이마트 5만3천원" 같은 글을 AI 가 가계부 항목의 제안으로 바꾼다.
- * 여기서는 제안만 만든다. 가계부에 들어가는 것은 구성원이 확인해 평소의 항목 쓰기(service.ts)로 적을 때다.
+ * 말로 적기: "어제 이마트 5만3천원" 같은 글을 AI 가 표에 넣을 줄의 제안으로 바꾼다.
+ * 여기서는 제안만 만든다. 표에 들어가는 것은 구성원이 확인해 평소의 줄 만들기(service.ts)로 넣을 때다.
  */
 
 /**
@@ -82,12 +83,14 @@ function validDate(date: string | null, today: string): date is string {
 
 /**
  * AI 의 답을 제안으로 바꾼다. 모델의 답은 그대로 믿지 않는다:
- * 금액·날짜를 다시 확인하고, 분류는 이름이 목록에 있을 때만 잇는다 (없으면 구성원이 고르게 비워 둔다).
+ * 금액·날짜를 다시 확인하고, 분류는 이름이 목록에 있을 때만 잇는다 (없으면 비워 둔다).
+ * 표는 한 달의 것이므로 날짜는 그 달 안의 것만 받는다.
  */
 export function toSuggestions(
   answer: Answer,
   categories: LedgerCategory[],
-  input: LedgerAssistInput,
+  tableMonth: string,
+  today: string,
 ): LedgerSuggestion[] {
   const out: LedgerSuggestion[] = [];
   for (const e of answer.entries.slice(0, MAX_SUGGESTIONS)) {
@@ -97,20 +100,19 @@ export function toSuggestions(
     const category = categories.find(
       (c) => c.kind === e.kind && !c.archived && c.name.toLowerCase() === name,
     );
-    // 날짜를 말하지 않았으면: 이번 달을 보고 있을 때는 오늘, 다른 달을 보고 있으면 그 달의 날짜 없는 항목
-    const occurredOn = validDate(e.date, input.today)
-      ? e.date
-      : input.yearMonth === input.today.slice(0, 7)
-        ? input.today
-        : null;
+    // 날짜를 말하지 않았거나 표의 달 밖이면: 이번 달 표에는 오늘, 다른 달 표에는 날짜 없이
+    const date =
+      validDate(e.date, today) && e.date.startsWith(tableMonth + "-")
+        ? e.date
+        : tableMonth === today.slice(0, 7)
+          ? today
+          : null;
     out.push({
-      yearMonth: occurredOn ? occurredOn.slice(0, 7) : input.yearMonth,
-      occurredOn,
+      date,
       kind: e.kind,
       amount,
       categoryId: category?.id ?? null,
-      memo: e.memo.trim().slice(0, LEDGER_MEMO_MAX),
-      visibility: category?.defaultVisibility ?? "private",
+      memo: e.memo.trim().slice(0, LEDGER_TEXT_MAX),
     });
   }
   return out;
@@ -121,7 +123,9 @@ export function assistWarm(): void {
   aiWarm(SYSTEM);
 }
 
-export async function suggestEntries(input: LedgerAssistInput): Promise<LedgerSuggestion[]> {
+export async function suggestRows(user: User, input: LedgerAssistInput): Promise<LedgerSuggestion[]> {
+  // 내 표가 아니면 여기서 404 (AI 를 부르기 전에)
+  const table = getOwnTableInfo(user, input.tableId);
   const categories = listCategories();
   const answer = await aiJson({
     kind: "ledger.assist",
@@ -131,5 +135,5 @@ export async function suggestEntries(input: LedgerAssistInput): Promise<LedgerSu
   });
   // 같은 종류의 다음 글이 곧 올 수 있다 (여러 건을 이어서 적을 때)
   assistWarm();
-  return toSuggestions(answer, categories, input);
+  return toSuggestions(answer, categories, table.yearMonth, input.today);
 }

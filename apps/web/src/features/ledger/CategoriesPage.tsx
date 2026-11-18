@@ -1,18 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, Loader2, Lock, Pencil, Users } from "lucide-react";
+import { ChevronLeft, Loader2, Pencil } from "lucide-react";
 import {
   LEDGER_CATEGORY_NAME_MAX,
   type LedgerCategory,
   type LedgerKind,
   type PatchCategory,
-  type Visibility,
 } from "@famtable/shared";
 import { api, errorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Segmented } from "@/components/Segmented";
 
 const KIND_LABEL: Record<LedgerKind, string> = { expense: "지출", income: "수입" };
 
@@ -52,7 +50,7 @@ function CategoryRow({ category }: { category: LedgerCategory }) {
   }
 
   return (
-    <li className="flex flex-col gap-3 p-4">
+    <li className="flex flex-col gap-2 p-4">
       {renaming ? (
         <form onSubmit={submitName} className="flex gap-2">
           <Input
@@ -85,31 +83,6 @@ function CategoryRow({ category }: { category: LedgerCategory }) {
           </Button>
         </div>
       )}
-      <span className="text-muted-foreground text-xs">처음 공개 범위</span>
-      <Segmented<Visibility>
-        className="-mt-1.5"
-        label={`${category.name}의 처음 공개 범위`}
-        value={category.defaultVisibility}
-        onChange={(v) => patch.mutate({ defaultVisibility: v })}
-        options={[
-          {
-            value: "private",
-            label: (
-              <>
-                <Lock /> 비공개
-              </>
-            ),
-          },
-          {
-            value: "family",
-            label: (
-              <>
-                <Users /> 가족 공개
-              </>
-            ),
-          },
-        ]}
-      />
       {patch.error && (
         <p role="alert" className="text-destructive text-sm">
           {errorMessage(patch.error)}
@@ -177,8 +150,7 @@ export function CategoriesPage() {
         </Link>
         <h1 className="text-2xl font-semibold">가계부 분류</h1>
         <p className="text-muted-foreground text-sm">
-          분류는 가족이 함께 씁니다. "처음 공개 범위"는 그 분류로 항목을 적을 때 처음 골라져 있는 값이고,
-          적을 때마다 바꿀 수 있습니다.
+          분류는 가족이 함께 씁니다. 표에 "분류" 열을 두면 줄마다 고를 수 있고, 통합 가계부에서 분류별로 모아 봅니다.
         </p>
       </div>
 

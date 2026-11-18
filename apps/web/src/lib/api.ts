@@ -7,6 +7,8 @@ import type {
   CreateCategory,
   CreatedInvite,
   CreateInvite,
+  CreateLedgerRow,
+  CreateLedgerTable,
   Credentials,
   FamilyLedgerView,
   HealthResponse,
@@ -15,11 +17,13 @@ import type {
   LedgerAssistInput,
   LedgerAssistResult,
   LedgerCategory,
-  LedgerEntry,
-  LedgerEntryInput,
   LedgerMonthView,
+  LedgerRow,
+  LedgerRowPatch,
+  LedgerTable,
   MemberPatch,
   PatchCategory,
+  PatchLedgerTable,
   SystemInfo,
   User,
 } from "@famtable/shared";
@@ -93,12 +97,22 @@ export const api = {
     closeMonth: (ym: string) => req<LedgerMonthView>("POST", `/api/ledger/months/${enc(ym)}/close`),
     reopenMonth: (ym: string) =>
       req<LedgerMonthView>("POST", `/api/ledger/months/${enc(ym)}/reopen`),
-    createEntry: (b: LedgerEntryInput) => req<LedgerEntry>("POST", "/api/ledger/entries", b),
-    updateEntry: (id: string, b: LedgerEntryInput) =>
-      req<LedgerEntry>("PUT", `/api/ledger/entries/${enc(id)}`, b),
-    deleteEntry: (id: string) => req<{ ok: true }>("DELETE", `/api/ledger/entries/${enc(id)}`),
+    /** 표가 없는 달에 지난달 표를 가져온다 (고정비 줄만 내용까지) */
+    importPrevious: (ym: string) =>
+      req<LedgerMonthView>("POST", `/api/ledger/months/${enc(ym)}/import-previous`),
+    createTable: (b: CreateLedgerTable) => req<LedgerTable>("POST", "/api/ledger/tables", b),
+    updateTable: (id: string, b: PatchLedgerTable) =>
+      req<LedgerTable>("PATCH", `/api/ledger/tables/${enc(id)}`, b),
+    deleteTable: (id: string) => req<{ ok: true }>("DELETE", `/api/ledger/tables/${enc(id)}`),
+    /** beforeRowId 를 주면 그 줄 위에 끼워 넣고, 없으면 맨 아래에 붙인다 */
+    createRow: (tableId: string, b: CreateLedgerRow) =>
+      req<LedgerRow>("POST", `/api/ledger/tables/${enc(tableId)}/rows`, b),
+    /** 바꿀 칸만 보낸다 */
+    updateRow: (id: string, b: LedgerRowPatch) =>
+      req<LedgerRow>("PATCH", `/api/ledger/rows/${enc(id)}`, b),
+    deleteRow: (id: string) => req<{ ok: true }>("DELETE", `/api/ledger/rows/${enc(id)}`),
     family: (ym: string) => req<FamilyLedgerView>("GET", `/api/ledger/family/${enc(ym)}`),
-    /** 말로 적은 글을 항목의 제안으로 바꾼다 (AI). 가계부에는 아무것도 적지 않는다 */
+    /** 말로 적은 글을 줄의 제안으로 바꾼다 (AI). 표에는 아무것도 적지 않는다 */
     assist: (b: LedgerAssistInput) => req<LedgerAssistResult>("POST", "/api/ledger/assist", b),
     assistWarm: () => req<{ ok: true }>("POST", "/api/ledger/assist/warm"),
   },
