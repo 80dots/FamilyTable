@@ -1,3 +1,4 @@
+import { Panel } from "@/components/Panel";
 import { useRef, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Loader2, Sparkles, X } from "lucide-react";
@@ -67,7 +68,7 @@ function SuggestionRow({
     <li className="flex flex-col gap-2 p-3">
       <div className="flex items-baseline gap-3 text-sm">
         <span className="min-w-0 flex-1 truncate">{details.join(" · ") || "내용 없음"}</span>
-        <span className={cn("shrink-0 font-medium", s.kind === "income" && "text-primary")}>
+        <span className={cn("shrink-0 font-medium", s.kind === "income" && "text-primary-ink")}>
           {s.kind === "income" ? "+" : ""}
           {won(s.amount)}
         </span>
@@ -98,10 +99,17 @@ function SuggestionRow({
 }
 
 /**
+ * (2026-11-24 부터 화면에 쓰이지 않는다: 표 카드의 AI 단추를 뺐다. 다시 쓸 때를 위해 남겨 둔다.)
  * 말로 적기: 글을 보내면 AI 가 이 표에 넣을 줄의 제안을 만든다.
  * 제안은 "표에 넣기"를 눌러야 표에 들어가고, 들어간 줄은 여느 줄처럼 고칠 수 있다.
  */
-export function Assist({ table, categories }: { table: LedgerTable; categories: LedgerCategory[] }) {
+export function Assist({
+  table,
+  categories,
+}: {
+  table: LedgerTable;
+  categories: LedgerCategory[];
+}) {
   const [text, setText] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const [empty, setEmpty] = useState(false);
@@ -155,7 +163,6 @@ export function Assist({ table, categories }: { table: LedgerTable; categories: 
         <Button
           type="submit"
           size="icon"
-          className="size-10"
           aria-label="보내기"
           disabled={assist.isPending || !text.trim()}
         >
@@ -178,7 +185,7 @@ export function Assist({ table, categories }: { table: LedgerTable; categories: 
         </p>
       )}
       {items.length > 0 && (
-        <ul className="flex flex-col divide-y rounded-lg border">
+        <Panel as="ul" flush className="flex flex-col divide-y">
           {items.map((item) => (
             <SuggestionRow
               key={item.key}
@@ -188,7 +195,7 @@ export function Assist({ table, categories }: { table: LedgerTable; categories: 
               onDone={remove}
             />
           ))}
-        </ul>
+        </Panel>
       )}
     </div>
   );

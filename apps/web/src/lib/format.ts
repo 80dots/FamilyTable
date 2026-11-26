@@ -4,12 +4,27 @@ export function won(amount: number): string {
   return `${amount.toLocaleString("ko-KR")}원`;
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
+/** 두 자리로: 7 → "07" */
+export const pad = (n: number) => String(n).padStart(2, "0");
+
+/** 그 시각이 이 기기의 시간으로 며칠인가: "2026-11-18" */
+export function dayString(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
 
 /** 오늘 "2026-11-18" */
 export function todayString(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return dayString(new Date());
+}
+
+/** "2026-11-25" → "26.11.25" (좁은 칸) */
+export function shortDay(date: string): string {
+  return `${date.slice(2, 4)}.${Number(date.slice(5, 7))}.${Number(date.slice(8, 10))}`;
+}
+
+/** "2026-11-25" (또는 그날의 ISO 시각) → "2026.11.25" */
+export function dotDay(date: string): string {
+  return date.slice(0, 10).replaceAll("-", ".");
 }
 
 /** 이번 달 "2026-11" */

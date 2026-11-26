@@ -1,7 +1,7 @@
 #!/bin/sh
 # DS1513+ 에 SSH 로 접속해 실행하는 환경 점검 스크립트. 결과를 그대로 복사해 보고하면 된다.
 #   scp packaging/spk/check-nas.sh admin@<nas-ip>:/tmp/ && ssh admin@<nas-ip> sh /tmp/check-nas.sh
-echo "===== FamTable NAS 점검 $(date) ====="
+echo "===== FamilyTable NAS 점검 $(date) ====="
 echo
 echo "--- 모델 / DSM"
 grep -E '^(productversion|buildnumber|smallfixnumber)=' /etc.defaults/VERSION 2>/dev/null
@@ -28,7 +28,7 @@ echo "--- 공유 폴더 FamTable"
 echo
 if [ -d /var/packages/famtable ]; then
   T=/var/packages/famtable/target
-  echo "--- FamTable 패키지"
+  echo "--- FamilyTable 패키지"
   grep -E '^version=' /var/packages/famtable/INFO
   echo "status: $(/var/packages/famtable/scripts/start-stop-status status >/dev/null 2>&1 && echo running || echo stopped)"
   echo "bin: $(ls -1 $T/bin 2>/dev/null | tr '\n' ' ')"

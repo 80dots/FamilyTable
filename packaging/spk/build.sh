@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# FamTable DSM 패키지(.spk) 빌드.
+# FamilyTable DSM 패키지(.spk) 빌드.
 #   bash packaging/spk/build.sh                 # 바이너리 포함 (최초 1회 다운로드, 이후 캐시)
 #   bash packaging/spk/build.sh --skip-binaries # 구조 검증용 (bin/ 비움)
 #   SPK_BUILD=2 bash packaging/spk/build.sh     # 빌드 번호 지정 (주지 않으면 지난 빌드 번호 + 1)
@@ -36,7 +36,7 @@ mkdir -p "$(dirname "$BUILD_FILE")"
 echo "$BUILD" > "$BUILD_FILE"
 SPK_NAME="famtable-${VERSION}-${BUILD}-x86_64.spk"
 
-echo "== FamTable SPK ${VERSION}-${BUILD}"
+echo "== FamilyTable SPK ${VERSION}-${BUILD}"
 
 if [ "$SKIP_BUILD" -eq 0 ]; then
   echo "== 1/5 웹·서버 빌드"

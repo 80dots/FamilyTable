@@ -11,6 +11,12 @@ import { memberRoutes } from "./routes/members.js";
 import { realtimeClientCount, realtimeRoutes } from "./routes/realtime.js";
 import { ledgerRoutes } from "./modules/ledger/routes.js";
 import { aiRoutes } from "./routes/ai.js";
+import { voiceRoutes } from "./routes/voice.js";
+import { studyRoutes } from "./modules/study/routes.js";
+import { chatRoutes } from "./modules/chat/routes.js";
+import { bookRoutes } from "./modules/book/routes.js";
+import { readingRoutes } from "./modules/reading/routes.js";
+import { timetableRoutes } from "./modules/timetable/routes.js";
 
 export async function buildApp() {
   const app = Fastify({
@@ -69,8 +75,14 @@ export async function buildApp() {
   await app.register(memberRoutes);
   await app.register(realtimeRoutes);
   await app.register(aiRoutes);
-  // 기능 모듈 (채팅, 메모, 일정 … 도 여기에 한 줄씩 더한다)
+  await app.register(voiceRoutes);
+  // 기능 모듈 (메모, 일정 … 도 여기에 한 줄씩 더한다)
   await app.register(ledgerRoutes);
+  await app.register(studyRoutes);
+  await app.register(bookRoutes);
+  await app.register(readingRoutes);
+  await app.register(timetableRoutes);
+  await app.register(chatRoutes);
 
   // 빌드된 SPA 서빙 + 클라이언트 라우팅 폴백
   const hasWeb = fs.existsSync(config.webDist);
@@ -101,7 +113,7 @@ export async function buildApp() {
       "웹 빌드 결과가 없어 API만 제공합니다 (pnpm --filter @famtable/web build)",
     );
     app.get("/", async () => ({
-      name: "FamTable API",
+      name: "FamilyTable API",
       version: config.version,
       hint: "web dist not found",
     }));

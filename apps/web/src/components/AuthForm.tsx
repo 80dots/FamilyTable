@@ -24,7 +24,7 @@ export function AuthLayout({
         <CardHeader>
           <div className="mb-2 flex items-center gap-2">
             <Logo />
-            <span className="text-lg font-semibold">FamTable</span>
+            <span className="text-lg font-semibold">FamilyTable</span>
           </div>
           <CardTitle className="text-xl">{title}</CardTitle>
           {description && <CardDescription>{description}</CardDescription>}

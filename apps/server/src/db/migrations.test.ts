@@ -76,3 +76,46 @@ test("항목으로 적어 둔 가계부가 표로 옮겨진다 (공개 범위는
   db.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test("가계부 줄에 이어 있던 대출 납입 내역은 그 줄의 날짜와 금액으로 바꿔 적는다", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "famtable-migrate-"));
+  const file = path.join(dir, "loans.db");
+  const { openDb, one, run } = await import("./index.js");
+
+  // 납입 내역이 가계부 줄을 잇던 판(25)으로 열어 적어 둔다
+  let db = openDb(file, 25);
+  run("INSERT INTO users(id, name, password_hash, role) VALUES ('u1', '아빠', 'x', 'admin')");
+  run("INSERT INTO ledger_categories(id, kind, name, system_key) VALUES ('loan', 'expense', '원리금', 'loan'), ('food', 'expense', '식비', NULL)");
+  run("INSERT INTO ledger_tables(id, owner_id, year_month, name, columns) VALUES ('t1', 'u1', '2026-10', '표', '[]')");
+  run(
+    `INSERT INTO ledger_rows(id, table_id, position, occurred_on, category_id, amount, deleted_at) VALUES
+       ('r1', 't1', 1, '2026-10-25', 'loan', 430000, NULL),
+       ('r2', 't1', 2, NULL, 'loan', 431000, NULL),
+       ('r3', 't1', 3, '2026-10-26', 'food', 9, NULL),
+       ('r4', 't1', 4, '2026-10-27', 'loan', 9, '2026-11-01T00:00:00.000Z')`,
+  );
+  const payments = [
+    { id: "p0", date: "2026-09-25", amount: 429000 },
+    { id: "p1", rowId: "r1" },
+    { id: "p2", rowId: "r2" },
+    // 분류를 바꾼 줄, 지운 줄, 없는 줄: 이미 내역에서 빠져 있던 것이라 버린다
+    { id: "p3", rowId: "r3" },
+    { id: "p4", rowId: "r4" },
+    { id: "p5", rowId: "gone" },
+  ];
+  run(
+    "INSERT INTO ledger_loans(id, owner_id, name, principal, rate, months, method, payments) VALUES ('l1', 'u1', '대출', 1000000, 3, 12, 'equal_payment', ?)",
+    JSON.stringify(payments),
+  );
+  db.close();
+
+  db = openDb(file);
+  const saved = one<{ payments: string }>("SELECT payments FROM ledger_loans WHERE id = 'l1'")!;
+  assert.deepEqual(JSON.parse(saved.payments), [
+    { id: "p0", date: "2026-09-25", amount: 429000 },
+    { id: "p1", date: "2026-10-25", amount: 430000 },
+    // 날짜가 없던 줄은 그 표의 달의 1일
+    { id: "p2", date: "2026-10-01", amount: 431000 },
+  ]);
+  db.close();
+});

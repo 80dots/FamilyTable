@@ -1,4 +1,11 @@
-import { aiModelSchema, aiProviderSchema, type AiModel, type AiProvider } from "@famtable/shared";
+import {
+  aiModelSchema,
+  aiProviderSchema,
+  fishTtsModelSchema,
+  type AiModel,
+  type AiProvider,
+  type FishTtsModel,
+} from "@famtable/shared";
 import { all, run, transaction } from "../db/index.js";
 import { decryptSecret, encryptSecret } from "./secrets.js";
 
@@ -13,6 +20,15 @@ export interface Settings {
   claudeOAuthToken: string;
   /** Claude API 키 */
   anthropicApiKey: string;
+  /** Fish Audio API 키 (글 읽어 주기, 말 받아 적기) */
+  fishApiKey: string;
+  fishTtsModel: FishTtsModel;
+  /** 읽어 줄 목소리의 id. 비어 있으면 모델의 기본 목소리 */
+  fishVoiceId: string;
+  /** 나이스(NEIS) 교육정보 개방 포털의 인증키 (학교 시간표 가져오기) */
+  neisApiKey: string;
+  /** 공공데이터포털(data.go.kr)의 인증키 (국토교통부 아파트 실거래가: 가계부의 부동산 자산) */
+  molitApiKey: string;
 }
 
 const DEFAULTS: Settings = {
@@ -20,9 +36,20 @@ const DEFAULTS: Settings = {
   aiModel: "opus",
   claudeOAuthToken: "",
   anthropicApiKey: "",
+  fishApiKey: "",
+  fishTtsModel: "s2.1-pro",
+  fishVoiceId: "",
+  neisApiKey: "",
+  molitApiKey: "",
 };
 
-const SECRET_KEYS = new Set<keyof Settings>(["claudeOAuthToken", "anthropicApiKey"]);
+const SECRET_KEYS = new Set<keyof Settings>([
+  "claudeOAuthToken",
+  "anthropicApiKey",
+  "fishApiKey",
+  "neisApiKey",
+  "molitApiKey",
+]);
 
 let cache: Settings | null = null;
 
@@ -43,11 +70,17 @@ function read(): Settings {
   // 모르는 값(옛 판이 남긴 것, 손으로 고친 것)은 기본값으로 읽는다
   const provider = aiProviderSchema.safeParse(text("aiProvider"));
   const model = aiModelSchema.safeParse(text("aiModel"));
+  const fishModel = fishTtsModelSchema.safeParse(text("fishTtsModel"));
   return {
     aiProvider: provider.success ? provider.data : DEFAULTS.aiProvider,
     aiModel: model.success ? model.data : DEFAULTS.aiModel,
     claudeOAuthToken: decryptSecret(text("claudeOAuthToken")),
     anthropicApiKey: decryptSecret(text("anthropicApiKey")),
+    fishApiKey: decryptSecret(text("fishApiKey")),
+    fishTtsModel: fishModel.success ? fishModel.data : DEFAULTS.fishTtsModel,
+    fishVoiceId: text("fishVoiceId"),
+    neisApiKey: decryptSecret(text("neisApiKey")),
+    molitApiKey: decryptSecret(text("molitApiKey")),
   };
 }
 

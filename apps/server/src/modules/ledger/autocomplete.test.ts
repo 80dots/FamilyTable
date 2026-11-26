@@ -5,6 +5,9 @@ import { startTestApp, type TestApp } from "../../testing.js";
 
 /** 이름·내용 칸의 자동 완성: 내가 적은 값만, 다른 표와 지난 달까지 */
 
+/** 처음부터 들어 있는 결제수단 프리셋 (자동 완성의 결제수단 앞쪽에 나온다) */
+const PRESETS = ["현금", "신용카드", "체크카드", "계좌이체"];
+
 let t: TestApp;
 let dad = "";
 let mom = "";
@@ -35,7 +38,7 @@ before(async () => {
 after(() => t.close());
 
 test("처음에는 비어 있고, 로그인해야 받는다", async () => {
-  assert.deepEqual(await autocomplete(dad), { name: [], memo: [] });
+  assert.deepEqual(await autocomplete(dad), { name: [], memo: [], method: PRESETS, defaults: [] });
   assert.equal((await call("", "GET", "/api/ledger/autocomplete")).status, 401);
 });
 
@@ -78,5 +81,9 @@ test("남이 적은 값은 나오지 않는다 (가족에게 공개한 표라도
   const dadSees = await autocomplete(dad);
   assert.ok(!dadSees.name.includes("엄마의 단골집"));
   assert.ok(!dadSees.memo.includes("엄마의 메모"));
-  assert.deepEqual(await autocomplete(mom), { name: ["엄마의 단골집"], memo: ["엄마의 메모"] });
+  assert.deepEqual(await autocomplete(mom), {
+    name: ["엄마의 단골집"],
+    memo: ["엄마의 메모"],
+    method: PRESETS, defaults: [],
+  });
 });

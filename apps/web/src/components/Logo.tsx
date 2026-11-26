@@ -1,13 +1,18 @@
 import { cn } from "@/lib/utils";
 
-/** 앱 아이콘과 같은 그림: 녹색 바탕에 흰 식탁 (packaging/spk/gen-icons.mjs 와 좌표가 같다) */
+/** 선만 있는 그림 (투명한 바탕). packaging/spk/gen-icons.mjs 가 앱 아이콘의 원본에서 만든다 (pnpm icons) */
+const MARK = "url(/icons/mark_128.png) center / contain no-repeat";
+
+/**
+ * 앱 아이콘과 같은 그림: 책의 선 그림.
+ * 그림을 가림막으로 써서 선을 글자색으로 칠한다 (밝은 화면에서는 검은 선, 어두운 화면에서는 흰 선)
+ */
 export function Logo({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 128 128" className={cn("size-8 shrink-0", className)} aria-hidden="true">
-      <rect width="128" height="128" rx="29" fill="#16794f" />
-      <rect x="26" y="44" width="76" height="14" rx="7" fill="#fff" />
-      <rect x="36" y="54" width="12" height="36" rx="6" fill="#fff" />
-      <rect x="80" y="54" width="12" height="36" rx="6" fill="#fff" />
-    </svg>
+    <span
+      aria-hidden="true"
+      className={cn("bg-foreground inline-block size-8 shrink-0", className)}
+      style={{ mask: MARK, WebkitMask: MARK }}
+    />
   );
 }

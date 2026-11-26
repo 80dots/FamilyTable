@@ -26,6 +26,8 @@ export const config = {
   binDir: env.BIN_DIR ?? "",
   /** Claude Code 의 cli.js 를 직접 지정 (개발용). 비어 있으면 <binDir>/claude/cli.js */
   claudeCli: env.CLAUDE_CLI ?? "",
+  /** Fish Audio API 주소 (시험할 때 가짜 서버로 바꾼다) */
+  fishApiBase: env.FISH_API_BASE ?? "https://api.fish.audio",
   /** 서버 stdout/stderr 가 기록되는 파일 (SPK start 스크립트가 지정) */
   serverLogFile: env.SERVER_LOG_FILE ?? "",
   /** 빌드된 웹앱 (index.html) 위치 */

@@ -1,9 +1,36 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* shadcn 의 부품들이 쓰는 변형(data-open, data-closed …)과 움직임 */
+@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * 글자 크기: 설정 → 화면의 "글자 크기"가 --font-scale 을 바꾼다 (lib/display.ts). 글자 크기들이 모두 이것을 곱하므로
+ * 글자만 커지고 단추와 간격은 그대로다. ("UI 스케일"은 <html> 의 글자 크기를 바꿔 rem 으로 적은 모든 것을 함께 바꾼다.)
+ * 그래서 글자 크기는 px 로 적지 않고 아래의 이름(text-md, text-2sm …)으로 적는다.
+ */
+@theme {
+  --text-2xs: calc(0.6875rem * var(--font-scale)); /* 11px */
+  --text-xs: calc(0.75rem * var(--font-scale));
+  --text-2sm: calc(0.8125rem * var(--font-scale)); /* 13px */
+  --text-sm: calc(0.875rem * var(--font-scale));
+  --text-md: calc(0.9375rem * var(--font-scale)); /* 15px */
+  --text-base: calc(1rem * var(--font-scale));
+  --text-lg: calc(1.125rem * var(--font-scale));
+  --text-xl: calc(1.25rem * var(--font-scale));
+  --text-2xl: calc(1.5rem * var(--font-scale));
+  --text-3xl: calc(1.875rem * var(--font-scale));
+  --text-4xl: calc(2.25rem * var(--font-scale));
+}
+
+/*
+ * 색과 둥글기는 shadcn 의 nova 스타일 기본값이다 (무채색. `shadcn init -p nova` 가 만드는 것과 같다).
+ * 여기서부터 손본다: 색을 바꾸려면 이 변수들을 고친다 (부품의 파일은 고치지 않는다).
+ */
 :root {
+  --font-scale: 1;
+  --ui-scale: 1;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -11,19 +38,47 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  /* 키 컬러: 짙은 녹색 (아이콘의 바탕색과 같은 계열. packaging/spk/gen-icons.mjs) */
-  --primary: oklch(0.5 0.12 160);
+  --primary: oklch(0.205 0 0);
   --primary-foreground: oklch(0.985 0 0);
+  /* 바탕 위에 강조해 쓰는 글자와 아이콘 (링크, 고른 메뉴, 수입의 금액). nova 기본에서는 강조색과 같다 */
+  --primary-ink: var(--primary);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.5 0 0);
+  --muted-foreground: oklch(0.556 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
+  /*
+    차트에서 서로 다른 것을 가르는 색 (파랑 · 주황 · 청록 · 노랑 · 자홍). 이 순서로 쓴다: 이웃한 색이 색약에서도 갈리는지 검증한 순서다.
+    어두운 화면의 값은 같은 색을 어두운 바탕에 맞춘 것이다 (.dark). --chart-track 은 채워지지 않은 자리(여유, 남은 양)의 옅은 회색
+  */
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-track: oklch(0.9 0 0);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+  --destructive-foreground: var(--color-red-800);
+  --success: var(--color-emerald-500);
+  --success-foreground: var(--color-emerald-900);
+  --info: var(--color-violet-500);
+  --info-foreground: var(--color-violet-900);
+  --warning: var(--color-yellow-500);
+  --warning-foreground: var(--color-yellow-900);
+  --invert: var(--color-zinc-900);
+  --invert-foreground: var(--color-zinc-50);
 }
 
 .dark {
@@ -33,8 +88,9 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.72 0.15 160);
-  --primary-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --primary-ink: var(--primary);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -45,6 +101,29 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+  --chart-track: oklch(0.34 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+  --destructive-foreground: var(--color-red-600);
+  --success: var(--color-emerald-500);
+  --success-foreground: var(--color-emerald-600);
+  --info: var(--color-violet-500);
+  --info-foreground: var(--color-violet-600);
+  --warning: var(--color-yellow-500);
+  --warning-foreground: var(--color-yellow-600);
+  --invert: var(--color-zinc-700);
+  --invert-foreground: var(--color-zinc-50);
 }
 
 @theme inline {
@@ -56,6 +135,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-ink: var(--primary-ink);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -66,18 +146,69 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-invert-foreground: var(--invert-foreground);
+  --color-invert: var(--invert);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning: var(--warning);
+  --color-info-foreground: var(--info-foreground);
+  --color-info: var(--info);
+  --color-success-foreground: var(--success-foreground);
+  --color-success: var(--success);
+  --color-destructive-foreground: var(--destructive-foreground);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  /*
+   * 크기의 기준(rem): 어떤 휴대폰에서든 화면이 같은 비율로 보이게 한다.
+   *
+   * 휴대폰마다 화면의 폭(CSS px)이 다르다 (갤럭시 360, 아이폰 390~440). 또 안드로이드에서 시스템의 글자 크기나
+   * 화면 크기를 키워 두면 브라우저가 페이지를 통째로 확대해, 같은 휴대폰이라도 폭이 더 좁은 것으로 친다.
+   * 크기를 px 로 못박아 두면 그런 기기마다 한 줄에 들어가는 글자 수와 글자의 크기가 달라진다.
+   * 그래서 기준을 화면의 폭에 비례하게 둔다: 폭 375 에서 16px (375 / 16 = 23.4375).
+   * 화면의 모든 크기가 rem 이므로(px 로 적지 않는다) 글자, 단추, 간격이 함께 따라간다.
+   *  - 폭 440 을 넘으면 더 키우지 않는다 (접는 휴대폰을 펼쳤을 때, 작은 태블릿)
+   *  - 넓은 화면의 틀(왼쪽 메뉴, md)에서는 비례하지 않고 16px 이다
+   *  - "UI 스케일" 설정(--ui-scale, lib/display.ts)은 그 위에 곱한다
+   * 브라우저의 기본 글자 크기 설정에도 기대지 않는다 (% 가 아니라 px 와 vw 로 적는다).
+   */
+  html {
+    font-size: calc(clamp(8px, 100vw / 23.4375, 18.75px) * var(--ui-scale));
+    /* 브라우저가 스스로 글자를 키우지 못하게 한다 (iOS 를 눕혔을 때, 안드로이드의 글자 부풀리기) */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  @media (min-width: 48rem) {
+    html {
+      font-size: calc(16px * var(--ui-scale));
+    }
+  }
   html {
     color-scheme: light;
+    /* 손가락으로 미는 것(스크롤)만 받는다: 두 손가락으로 벌려 확대하기와 두 번 눌러 확대하기를 막는다 */
+    touch-action: pan-x pan-y;
   }
   html.dark {
     color-scheme: dark;
@@ -85,6 +216,8 @@
   body {
     @apply bg-background text-foreground antialiased;
     min-height: 100dvh;
+    /* 크기를 따로 적지 않은 글자도 "글자 크기" 설정을 따른다 */
+    font-size: var(--text-sm);
     font-family:
       "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI",
       "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
@@ -97,5 +230,145 @@
   select,
   summary {
     cursor: pointer;
+  }
+}
+
+/*
+ * 책읽기의 "다시 읽기" 결과 (features/reading/ReadingPage.tsx. 길이는 그쪽의 FX_MS 와 같다):
+ * 맞으면 카드가 옆으로 밀려 나가고, 틀리면 좌우로 흔들린다
+ */
+@keyframes reading-leave {
+  to {
+    opacity: 0;
+    transform: translateX(110%);
+  }
+}
+@keyframes reading-shake {
+  10%,
+  50%,
+  90% {
+    transform: translateX(-6px);
+  }
+  30%,
+  70% {
+    transform: translateX(6px);
+  }
+}
+.reading-leave {
+  animation: reading-leave 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.reading-shake {
+  animation: reading-shake 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* 움직임을 줄이도록 해 둔 기기에서는 밀거나 흔들지 않고 옅어지게만 한다 */
+@media (prefers-reduced-motion: reduce) {
+  .reading-leave {
+    animation: none;
+    opacity: 0;
+    transition: opacity 300ms;
+  }
+  .reading-shake {
+    animation: none;
+  }
+}
+
+/*
+ * 가계부 표의 행 단추 줄 (features/ledger/TableCard.tsx. 접히는 길이는 그쪽의 BAR_CLOSE_MS 와 같다).
+ * 칸을 누르면 그 줄 아래에서 표가 갈라지듯 펼쳐지고, 줄을 떠나면 접힌다. 높이는 단추의 높이(2rem)다.
+ * 단추는 위에 붙어 있고 상자의 아래쪽이 내려가며 드러난다 (아래의 줄들이 밀려 내려가는 것처럼).
+ * 위쪽 안에 그림자를 드리워, 윗줄이 떠 있고 단추는 그 아래에 놓인 것처럼 보이게 한다
+ */
+@keyframes ledger-bar-open {
+  from {
+    height: 0;
+  }
+}
+@keyframes ledger-bar-close {
+  to {
+    height: 0;
+  }
+}
+/* 자리는 부품이 정한다 (sticky: 옆으로 밀리는 표에서 보이는 너비 안에 붙는다. 그림자를 덧그리는 기준도 된다) */
+.ledger-bar {
+  height: 2rem;
+  overflow: hidden;
+}
+.ledger-bar[data-state="open"] {
+  animation: ledger-bar-open 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ledger-bar[data-state="closed"] {
+  animation: ledger-bar-close 180ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+/* 그림자와 아래의 줄은 단추 위에 덧그린다 (단추에 마우스를 올려도 가려지지 않고, 누르는 것을 막지 않는다) */
+.ledger-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 10px 9px -8px rgb(0 0 0 / 0.32),
+    inset 0 -1px 0 var(--border);
+}
+.dark .ledger-bar::after {
+  box-shadow:
+    inset 0 12px 10px -8px rgb(0 0 0 / 0.9),
+    inset 0 -1px 0 var(--border);
+}
+/*
+  가계부 표의 행 메뉴, 말풍선 방식: 표의 왼쪽 여백에 떠서 줄의 가운데 높이에 놓인다 (자리는 TableCard 가 정한다).
+  나올 때와 사라질 때 옅어지며 조금 밀려 온다. 오른쪽의 꼬리가 그 줄을 가리킨다
+*/
+@keyframes ledger-bubble-in {
+  from {
+    opacity: 0;
+    transform: translate(6px, -50%) scale(0.96);
+  }
+}
+@keyframes ledger-bubble-out {
+  to {
+    opacity: 0;
+    transform: translate(6px, -50%) scale(0.96);
+  }
+}
+.ledger-bubble {
+  transform: translateY(-50%);
+  transform-origin: right center;
+}
+.ledger-bubble[data-state="open"] {
+  animation: ledger-bubble-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ledger-bubble[data-state="closed"] {
+  animation: ledger-bubble-out 160ms ease-in forwards;
+}
+.ledger-bubble::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -5px;
+  width: 9px;
+  height: 9px;
+  background: var(--popover);
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-top-right-radius: 2px;
+  transform: translateY(-50%) rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ledger-bubble[data-state="open"] {
+    animation: none;
+  }
+  .ledger-bubble[data-state="closed"] {
+    animation: none;
+    opacity: 0;
+  }
+}
+/* 움직임을 줄이도록 해 둔 기기에서는 펼치고 접지 않고 바로 나오고 사라진다 */
+@media (prefers-reduced-motion: reduce) {
+  .ledger-bar[data-state="open"] {
+    animation: none;
+  }
+  .ledger-bar[data-state="closed"] {
+    animation: none;
+    height: 0;
   }
 }

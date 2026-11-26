@@ -32,7 +32,9 @@ export function SuggestInput({
   value,
   options,
   onChange,
+  onFocus,
   onBlur,
+  onPick,
   onRowKey,
   className,
   "aria-label": ariaLabel,
@@ -41,7 +43,10 @@ export function SuggestInput({
   /** 전에 적었던 값들 (앞의 것일수록 먼저 보여 준다) */
   options: string[];
   onChange: (value: string) => void;
+  onFocus?: () => void;
   onBlur: () => void;
+  /** 후보를 골랐다 (onChange 로 그 값을 넣은 바로 뒤에 부른다) */
+  onPick?: (value: string) => void;
   /** 후보 목록이 쓰지 않은 키 (줄 옮기기) */
   onRowKey: (e: KeyboardEvent<HTMLInputElement>) => void;
   className?: string;
@@ -68,6 +73,7 @@ export function SuggestInput({
 
   function pick(option: string) {
     onChange(option);
+    onPick?.(option);
     setOpen(false);
     setActive(-1);
   }
@@ -126,6 +132,7 @@ export function SuggestInput({
           setOpen(true);
           setActive(-1);
         }}
+        onFocus={onFocus}
         onBlur={() => {
           setOpen(false);
           onBlur();
@@ -150,14 +157,17 @@ export function SuggestInput({
                 key={m}
                 role="option"
                 aria-selected={i === active}
-                // 눌러도 칸의 커서가 빠져나가지 않게 한다 (빠져나가면 목록이 먼저 닫힌다)
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  pick(m);
-                }}
+                // 눌렀다 뗄 때(click) 고른다: 닿는 순간에 고르면 휴대폰에서 목록을 밀려고 댄 손가락이 그 줄을 골라 버린다
+                // (2026-11-25, 사용자가 정함: 휴대폰에서는 탭으로 동작해야 한다).
+                // mousedown 의 기본 동작은 막는다: 눌러도 칸의 커서가 빠져나가지 않게 (빠져나가면 목록이 먼저 닫힌다.
+                // 손가락으로 톡 눌렀을 때도 브라우저가 이 이벤트를 보내고, 목록을 밀 때는 보내지 않는다)
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => pick(m)}
                 className={cn(
-                  "cursor-pointer truncate px-3 py-2 text-[15px]",
-                  i === active ? "bg-accent text-accent-foreground" : "hover:bg-accent/60",
+                  "cursor-pointer truncate px-3 py-2 text-sm",
+                  i === active
+                    ? "bg-accent text-accent-foreground"
+                    : "hover:bg-muted/50 transition-colors",
                 )}
               >
                 {m}

@@ -1,6 +1,6 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import type { AuthStatus, User } from "@famtable/shared";
 import { api } from "@/lib/api";
 import { FullScreenSpinner } from "@/components/FullScreenSpinner";
@@ -36,6 +36,28 @@ export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("AuthProvider 바깥에서 useAuth 를 호출했습니다");
   return ctx;
+}
+
+/** 로그인한 사람이 관리자인가 (관리자에게만 보이는 메뉴 · 단추가 쓴다) */
+export function useIsAdmin(): boolean {
+  return useAuth().user?.role === "admin";
+}
+
+/** 로그아웃: 서버에 알리고(실패해도) 로그인 화면으로 보낸다. 설정 화면과 왼쪽 메뉴의 계정 메뉴가 쓴다 */
+export function useLogout(): { logout: () => Promise<void>; pending: boolean } {
+  const { setUser } = useAuth();
+  const navigate = useNavigate();
+  const [pending, setPending] = useState(false);
+  async function logout() {
+    setPending(true);
+    try {
+      await api.auth.logout();
+    } finally {
+      setUser(null);
+      navigate("/login", { replace: true });
+    }
+  }
+  return { logout, pending };
 }
 
 /** 로그인 필수 영역. 초기 설정 전이면 /setup, 비로그인은 /login 으로 */

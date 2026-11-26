@@ -2,7 +2,15 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!--
+      maximum-scale, user-scalable: 두 손가락으로 벌려 확대하지 못하게 한다 (앱처럼 쓰는 화면이라 확대되면 틀이 어긋난다.
+        크기는 설정 → 화면에서 바꾼다). iOS 는 이것을 따르지 않아 index.css 의 touch-action 과 main.tsx 가 함께 막는다.
+      interactive-widget: 화면 자판이 올라오면 화면 높이가 줄어들게 한다 (채팅의 입력 칸이 자판에 가리지 않게).
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <meta name="theme-color" content="#ffffff" />
     <script>
       // 첫 화면이 깜빡이지 않도록 저장된 테마를 먼저 적용한다 (규칙은 src/lib/theme.ts 와 같다)
@@ -17,15 +25,32 @@
           document.documentElement.classList.add("dark");
           document.querySelector('meta[name="theme-color"]').content = "#0a0a0a";
         }
+        // 화면 크기 설정도 먼저 적용한다 (규칙은 src/lib/display.ts 와 같다)
+        try {
+          var d = JSON.parse(localStorage.getItem("famtable.display") || "null");
+          if (d) {
+            var root = document.documentElement;
+            if ([90, 110, 125].indexOf(d.ui) >= 0) root.style.setProperty("--ui-scale", String(d.ui / 100));
+            if ([90, 115, 130].indexOf(d.font) >= 0) root.style.setProperty("--font-scale", String(d.font / 100));
+          }
+        } catch (e) {}
+        // 이 기기의 브라우저가 글자만 따로 키우는 배율을 지난번에 재 두었으면, 그만큼 되돌려 둔다
+        try {
+          var x = parseFloat(localStorage.getItem("famtable.textInflation") || "1");
+          if (x >= 0.4 && x <= 3 && x !== 1) {
+            var st = document.documentElement.style;
+            st.setProperty("--font-scale", String((parseFloat(st.getPropertyValue("--font-scale")) || 1) / x));
+          }
+        } catch (e) {}
       })();
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="FamTable" />
+    <meta name="apple-mobile-web-app-title" content="FamilyTable" />
     <link rel="apple-touch-icon" href="/icons/icon_180.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon_32.png" />
-    <title>FamTable</title>
+    <title>FamilyTable</title>
   </head>
   <body>
     <div id="root"></div>

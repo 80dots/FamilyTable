@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>FamTable</title>
+    <title>FamilyTable</title>
     <style>
       html,
       body {
@@ -70,9 +70,9 @@
   </head>
   <body>
     <!--
-      DSM 데스크톱 창(legacy 앱) 안에서 FamTable 을 iframe 으로 보여 준다.
+      DSM 데스크톱 창(legacy 앱) 안에서 FamilyTable 을 iframe 으로 보여 준다.
       - DSM 을 http 로 열었으면 같은 호스트의 7227 포트(http)를 그대로 쓴다.
-      - DSM 을 https 로 열었으면 http 페이지를 넣을 수 없어(혼합 콘텐츠) FamTable 의 https 주소가 필요하다.
+      - DSM 을 https 로 열었으면 http 페이지를 넣을 수 없어(혼합 콘텐츠) FamilyTable 의 https 주소가 필요하다.
         같은 호스트의 7897(역방향 프록시 기본 예시)을 먼저 시도하고, 안 되면 주소를 입력받아 이 브라우저에 기억한다.
     -->
     <div id="bar">
@@ -82,7 +82,7 @@
     </div>
     <iframe id="frame" hidden allow="fullscreen"></iframe>
     <div id="setup" hidden>
-      <h3>FamTable 주소</h3>
+      <h3>FamilyTable 주소</h3>
       <p id="why"></p>
       <input id="url" type="url" placeholder="https://example.synology.me:7897" />
       <button id="save" type="button">저장하고 열기</button>
@@ -157,8 +157,8 @@
           if (i >= list.length) {
             ask(
               https
-                ? "DSM 을 HTTPS 로 여셨습니다. 이 창 안에 넣으려면 FamTable 도 HTTPS 주소여야 합니다. DSM 역방향 프록시로 만든 FamTable 의 HTTPS 주소를 입력하세요."
-                : "FamTable 서버(포트 7227)에 연결하지 못했습니다. 패키지가 실행 중인지 확인하거나 주소를 직접 입력하세요.",
+                ? "DSM 을 HTTPS 로 여셨습니다. 이 창 안에 넣으려면 FamilyTable 도 HTTPS 주소여야 합니다. DSM 역방향 프록시로 만든 FamilyTable 의 HTTPS 주소를 입력하세요."
+                : "FamilyTable 서버(포트 7227)에 연결하지 못했습니다. 패키지가 실행 중인지 확인하거나 주소를 직접 입력하세요.",
             );
             return;
           }
@@ -186,7 +186,7 @@
           tryList(defaults, 0);
         };
         document.getElementById("change").onclick = function () {
-          ask("FamTable 주소를 바꿉니다.");
+          ask("FamilyTable 주소를 바꿉니다.");
         };
         document.getElementById("open").onclick = function () {
           var base = current || clean(input.value) || defaults[0];

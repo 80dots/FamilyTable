@@ -1,4 +1,4 @@
-# FamTable
+# FamilyTable
 
 시놀로지 NAS(DS1513+)에 DSM 패키지로 설치하는 가족용 서비스. 가계부, 채팅, 메모, 일정, SmartThings 제어를 차례로 붙인다.
 

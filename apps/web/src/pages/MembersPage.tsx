@@ -1,7 +1,10 @@
+import { PageHeader } from "@/components/PageHeader";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { ErrorState, ListSkeleton } from "@/components/States";
+import { Panel } from "@/components/Panel";
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronLeft, Copy, Loader2 } from "lucide-react";
+import { Check, Copy, Loader2 } from "lucide-react";
 import {
   PASSWORD_MIN,
   type CreatedInvite,
@@ -12,7 +15,7 @@ import {
 } from "@famtable/shared";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/app/auth";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -22,8 +25,6 @@ const EXPIRY_OPTIONS = [
   { hours: 48, label: "2일" },
   { hours: 24 * 7, label: "7일" },
 ];
-const SELECT_CLASS =
-  "border-input bg-background h-9 rounded-md border px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" });
@@ -59,7 +60,7 @@ function MemberRow({ member, isSelf }: { member: User; isSelf: boolean }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{member.name}</span>
         {isSelf && <span className="text-muted-foreground text-sm">(나)</span>}
-        <Badge variant={member.role === "admin" ? "default" : "secondary"}>
+        <Badge variant={member.role === "admin" ? "primary-light" : "outline"}>
           {ROLE_LABEL[member.role]}
         </Badge>
         {member.status === "disabled" && <Badge variant="outline">비활성</Badge>}
@@ -103,7 +104,11 @@ function MemberRow({ member, isSelf }: { member: User; isSelf: boolean }) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <Button type="submit" size="sm" disabled={reset.isPending || password.length < PASSWORD_MIN}>
+          <Button
+            type="submit"
+            size="sm"
+            disabled={reset.isPending || password.length < PASSWORD_MIN}
+          >
             {reset.isPending && <Loader2 className="animate-spin" />}
             저장
           </Button>
@@ -161,32 +166,30 @@ function InviteSection() {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-muted-foreground text-sm font-medium">초대</h2>
-      <div className="flex flex-col gap-3 rounded-xl border p-4">
+      <Panel className="flex flex-col gap-3">
         <p className="text-sm">
           초대 링크를 만들어 가족에게 보내면, 받은 사람이 직접 이름과 비밀번호를 정합니다.
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <NativeSelect
             aria-label="역할"
-            className={SELECT_CLASS}
             value={role}
             onChange={(e) => setRole(e.target.value as Role)}
           >
-            <option value="member">구성원</option>
-            <option value="admin">관리자</option>
-          </select>
-          <select
+            <NativeSelectOption value="member">구성원</NativeSelectOption>
+            <NativeSelectOption value="admin">관리자</NativeSelectOption>
+          </NativeSelect>
+          <NativeSelect
             aria-label="링크 유효 기간"
-            className={SELECT_CLASS}
             value={hours}
             onChange={(e) => setHours(Number(e.target.value))}
           >
             {EXPIRY_OPTIONS.map((o) => (
-              <option key={o.hours} value={o.hours}>
+              <NativeSelectOption key={o.hours} value={o.hours}>
                 {o.label} 동안 유효
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
           <Button onClick={() => create.mutate()} disabled={create.isPending}>
             {create.isPending && <Loader2 className="animate-spin" />}
             초대 링크 만들기
@@ -203,7 +206,12 @@ function InviteSection() {
               이 링크는 지금만 볼 수 있습니다. 복사해서 보내세요.
             </p>
             <div className="flex gap-2">
-              <Input readOnly value={link} aria-label="초대 링크" onFocus={(e) => e.target.select()} />
+              <Input
+                readOnly
+                value={link}
+                aria-label="초대 링크"
+                onFocus={(e) => e.target.select()}
+              />
               <Button variant="outline" onClick={copy}>
                 {copied ? <Check /> : <Copy />}
                 {copied ? "복사됨" : "복사"}
@@ -211,9 +219,9 @@ function InviteSection() {
             </div>
           </div>
         )}
-      </div>
+      </Panel>
       {active.length > 0 && (
-        <ul className="flex flex-col divide-y rounded-xl border">
+        <Panel as="ul" flush className="flex flex-col divide-y">
           {active.map((inv) => (
             <li key={inv.id} className="flex flex-wrap items-center gap-2 p-4">
               <span className="min-w-0 flex-1 text-sm">
@@ -229,7 +237,7 @@ function InviteSection() {
               </Button>
             </li>
           ))}
-        </ul>
+        </Panel>
       )}
     </section>
   );
@@ -240,31 +248,23 @@ export function MembersPage() {
   const members = useQuery({ queryKey: ["members"], queryFn: api.members.list });
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-2">
-        <Link
-          to="/settings"
-          className="text-muted-foreground hover:text-foreground flex items-center gap-1 self-start text-sm"
-        >
-          <ChevronLeft className="size-4" />
-          설정
-        </Link>
-        <h1 className="text-2xl font-semibold">구성원과 초대</h1>
-      </div>
+      <PageHeader back={{ to: "/settings", label: "설정" }} title="구성원과 초대" />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-muted-foreground text-sm font-medium">구성원</h2>
         {members.isPending ? (
-          <Loader2 className="text-muted-foreground size-5 animate-spin" />
+          <ListSkeleton />
         ) : members.isError ? (
-          <p role="alert" className="text-destructive text-sm">
-            {errorMessage(members.error)}
-          </p>
+          <ErrorState
+            message={errorMessage(members.error)}
+            onRetry={() => void members.refetch()}
+          />
         ) : (
-          <ul className="flex flex-col divide-y rounded-xl border">
+          <Panel as="ul" flush className="flex flex-col divide-y">
             {members.data.map((m) => (
               <MemberRow key={m.id} member={m} isSelf={m.id === user?.id} />
             ))}
-          </ul>
+          </Panel>
         )}
       </section>
 

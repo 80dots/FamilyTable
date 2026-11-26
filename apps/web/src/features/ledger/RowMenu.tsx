@@ -48,7 +48,10 @@ export function RowMenu({
       if (!ref.current?.contains(e.target as Node)) onClose();
     };
     // 메뉴를 띄운 그 누름(오른쪽 클릭)이 끝난 뒤부터 바깥 누름을 본다
-    const timer = window.setTimeout(() => document.addEventListener("pointerdown", outside, true), 0);
+    const timer = window.setTimeout(
+      () => document.addEventListener("pointerdown", outside, true),
+      0,
+    );
     window.addEventListener("scroll", onClose, true);
     window.addEventListener("resize", onClose);
     return () => {
@@ -78,6 +81,8 @@ export function RowMenu({
       ref={ref}
       role="menu"
       aria-label="행"
+      // 표 카드가 이 메뉴로 옮겨 간 커서를 알아본다 (그 줄을 다루는 중이므로 줄을 고른 채로 둔다)
+      data-row-menu
       className="bg-popover text-popover-foreground fixed z-50 min-w-44 rounded-lg border p-1 shadow-lg"
       style={pos}
       onKeyDown={onKeyDown}
@@ -94,7 +99,7 @@ export function RowMenu({
             onClose();
           }}
           className={cn(
-            "hover:bg-accent focus-visible:bg-accent flex min-h-10 w-full items-center gap-2.5 rounded-md px-3 text-left text-[15px] outline-none [&_svg]:size-4",
+            "hover:bg-accent focus-visible:bg-accent flex min-h-10 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm outline-none [&_svg]:size-4",
             item.danger && "text-destructive",
           )}
         >

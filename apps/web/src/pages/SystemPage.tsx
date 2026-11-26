@@ -1,12 +1,18 @@
-import { useEffect, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { PageHeader } from "@/components/PageHeader";
+import { ErrorState, ListSkeleton } from "@/components/States";
+import { Panel } from "@/components/Panel";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, Loader2, RefreshCw } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
 import type { SystemInfo } from "@famtable/shared";
 import { api, errorMessage } from "@/lib/api";
 import { useRealtimeState, type RealtimeState } from "@/lib/realtime";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+
+// 차트(recharts)는 크다: 이 화면을 열 때에야 받는다
+const MemoryChart = lazy(() => import("./MemoryChart"));
 
 const REALTIME_LABEL: Record<RealtimeState, string> = {
   idle: "연결 안 함",
@@ -16,7 +22,7 @@ const REALTIME_LABEL: Record<RealtimeState, string> = {
 };
 
 function Status({ ok, children }: { ok: boolean; children: ReactNode }) {
-  return <Badge variant={ok ? "success" : "destructive"}>{children}</Badge>;
+  return <Badge variant={ok ? "success-light" : "destructive-light"}>{children}</Badge>;
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -42,9 +48,11 @@ function Details({ info, realtime }: { info: SystemInfo; realtime: RealtimeState
     <>
       <section className="flex flex-col gap-3">
         <h2 className="text-muted-foreground text-sm font-medium">설치 점검</h2>
-        <dl className="flex flex-col divide-y rounded-xl border">
+        <Panel as="dl" flush className="flex flex-col divide-y">
           <Row label="데이터 폴더">
-            <Status ok={info.dataDirWritable}>{info.dataDirWritable ? "쓰기 가능" : "쓸 수 없음"}</Status>
+            <Status ok={info.dataDirWritable}>
+              {info.dataDirWritable ? "쓰기 가능" : "쓰기 불가"}
+            </Status>
             <span>{info.paths.dataDir}</span>
           </Row>
           <Row label="SQLite">
@@ -74,13 +82,13 @@ function Details({ info, realtime }: { info: SystemInfo; realtime: RealtimeState
               {info.request.host} · 접속 주소 {info.request.ip}
             </span>
           </Row>
-        </dl>
+        </Panel>
       </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-muted-foreground text-sm font-medium">서버</h2>
-        <dl className="flex flex-col divide-y rounded-xl border">
-          <Row label="FamTable">
+        <Panel as="dl" flush className="flex flex-col divide-y">
+          <Row label="FamilyTable">
             {info.version} · {formatUptime(info.uptimeSec)} 전에 시작
           </Row>
           <Row label="Node.js">
@@ -89,10 +97,18 @@ function Details({ info, realtime }: { info: SystemInfo; realtime: RealtimeState
           <Row label="기기">
             {info.hostname} · {info.cpuModel} × {info.cpuCount}
           </Row>
-          <Row label="메모리">
-            서버 {info.rssMb} MB 사용 · 기기 여유 {info.freeMemMb} / {info.totalMemMb} MB
-          </Row>
-        </dl>
+        </Panel>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-muted-foreground text-sm font-medium">메모리</h2>
+        <Suspense fallback={<Skeleton className="h-72 w-full rounded-xl" />}>
+          <MemoryChart
+            totalMb={info.totalMemMb}
+            freeMb={info.freeMemMb}
+            serverMb={info.rssMb}
+          />
+        </Suspense>
       </section>
     </>
   );
@@ -104,7 +120,8 @@ export function SystemPage() {
   const realtime = useRealtimeState();
   const q = useQuery({ queryKey: ["system"], queryFn: () => api.admin.system(), staleTime: 0 });
   // "다시 점검" 은 Claude Code 를 다시 실행해 본다 (NAS 에서는 몇 초가 걸린다)
-  const recheck = () => qc.fetchQuery({ queryKey: ["system"], queryFn: () => api.admin.system(true), staleTime: 0 });
+  const recheck = () =>
+    qc.fetchQuery({ queryKey: ["system"], queryFn: () => api.admin.system(true), staleTime: 0 });
   // 실시간 연결이 붙거나 끊기면 서버 쪽 연결 수도 다시 받는다 (화면을 열 때는 아직 붙기 전이라 0 으로 보인다)
   useEffect(() => {
     void qc.invalidateQueries({ queryKey: ["system"] });
@@ -112,28 +129,20 @@ export function SystemPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-2">
-        <Link
-          to="/settings"
-          className="text-muted-foreground hover:text-foreground flex items-center gap-1 self-start text-sm"
-        >
-          <ChevronLeft className="size-4" />
-          설정
-        </Link>
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-2xl font-semibold">시스템 상태</h1>
+      <PageHeader
+        back={{ to: "/settings", label: "설정" }}
+        title="시스템 상태"
+        actions={
           <Button variant="outline" size="sm" onClick={recheck} disabled={q.isFetching}>
             {q.isFetching ? <Loader2 className="animate-spin" /> : <RefreshCw />}
             다시 점검
           </Button>
-        </div>
-      </div>
+        }
+      />
       {q.isPending ? (
-        <Loader2 className="text-muted-foreground size-5 animate-spin" />
+        <ListSkeleton />
       ) : q.isError ? (
-        <p role="alert" className="text-destructive text-sm">
-          {errorMessage(q.error)}
-        </p>
+        <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} />
       ) : (
         <Details info={q.data} realtime={realtime} />
       )}

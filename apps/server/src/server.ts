@@ -5,11 +5,22 @@ import { config } from "./config.js";
 import { openDb, run } from "./db/index.js";
 import { claudeCliPath } from "./system.js";
 import { ensureDefaultCategories } from "./modules/ledger/service.js";
+import { recoverStudy } from "./modules/study/service.js";
+import { recoverChat } from "./modules/chat/service.js";
+import { recoverBooks } from "./modules/book/service.js";
+import { recoverReadings } from "./modules/reading/service.js";
+import { recoverTimetableRefs } from "./modules/timetable/service.js";
 
 async function main() {
   await fsp.mkdir(path.join(config.dataDir, "logs"), { recursive: true });
   openDb(path.join(config.dataDir, "famtable.db"));
   ensureDefaultCategories();
+  // 지난번에 꺼지며 끊긴 일을 정리한다: 채점은 이어서 하고, 답하던 말은 실패로 적는다 (화면이 끝없이 기다리지 않게)
+  recoverStudy();
+  recoverChat();
+  recoverBooks();
+  recoverReadings();
+  recoverTimetableRefs();
   const app = await buildApp();
 
   const shutdown = async (signal: string) => {
@@ -45,7 +56,7 @@ async function main() {
       dataDir: config.dataDir,
       claudeCli: claudeCliPath() ?? "(없음)",
     },
-    "FamTable 서버 시작",
+    "FamilyTable 서버 시작",
   );
 }
 

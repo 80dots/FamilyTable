@@ -35,6 +35,8 @@ export interface TestApp {
   ): Promise<Res<T>>;
   /** 관리자(아빠)와 초대로 들어온 구성원(엄마)을 만들고 두 사람의 쿠키를 돌려준다 */
   signUpFamily(): Promise<{ dad: string; mom: string }>;
+  /** 관리자(adminCookie)가 이름이 name 인 구성원의 역할을 바꾼다 */
+  setRole(adminCookie: string, name: string, role: "admin" | "member"): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -48,6 +50,8 @@ export async function startTestApp(): Promise<TestApp> {
   const { openDb, getDb } = await import("./db/index.js");
   const { ensureDefaultCategories } = await import("./modules/ledger/service.js");
   const { buildApp } = await import("./app.js");
+  const { setTableIconsAutoForTests } = await import("./modules/ledger/icons.js");
+  setTableIconsAutoForTests(false);
   openDb(path.join(tmp, "test.db"));
   ensureDefaultCategories();
   const app = await buildApp();
@@ -80,6 +84,13 @@ export async function startTestApp(): Promise<TestApp> {
         payload: { name: "엄마", password: "test-password-2" },
       });
       return { dad, mom: sessionCookie(accept.headers["set-cookie"]) };
+    },
+    async setRole(adminCookie, name, role) {
+      const members = await call<{ id: string; name: string }[]>(adminCookie, "GET", "/api/members");
+      const who = members.body.find((m) => m.name === name);
+      assert.ok(who, `구성원 ${name}`);
+      const res = await call(adminCookie, "PATCH", `/api/admin/members/${who.id}`, { role });
+      assert.equal(res.status, 200, JSON.stringify(res.body));
     },
     async close() {
       await app.close();

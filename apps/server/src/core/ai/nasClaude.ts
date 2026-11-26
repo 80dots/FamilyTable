@@ -304,9 +304,14 @@ process.once("exit", nasClaudeShutdown);
 export interface ClaudeSpec {
   system: string;
   model: AiModel;
+  /**
+   * 웹 검색 · 가져오기(WebSearch · WebFetch)를 켠다 (2026-11-26: 순자산 통계를 AI 가 찾아 바꾸는 'AI 분석').
+   * 그 밖의 도구(파일 · 명령)는 여전히 켜지 않는다
+   */
+  web?: boolean;
 }
 
-/** 질문을 표준 입력으로 받는 실행 인자 (마지막에 result 한 줄이 온다). 도구는 하나도 켜지 않는다 */
+/** 질문을 표준 입력으로 받는 실행 인자 (마지막에 result 한 줄이 온다). 도구는 켜지 않는다 (web 이면 웹 검색 · 가져오기만) */
 function argsFor(spec: ClaudeSpec): string[] {
   return [
     "-p",
@@ -319,9 +324,9 @@ function argsFor(spec: ClaudeSpec): string[] {
     spec.model,
     "--system-prompt",
     spec.system,
-    // 빈 값이면 도구를 하나도 켜지 않는다: 파일을 읽거나 명령을 실행할 수 없다
-    "--tools",
-    "",
+    // 빈 값이면 도구를 하나도 켜지 않는다: 파일을 읽거나 명령을 실행할 수 없다.
+    // web 이면 웹 검색 · 가져오기만 켜고, 묻지 않고 쓰게 허락한다 (-p 에서는 물을 사람이 없다)
+    ...(spec.web ? ["--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch"] : ["--tools", ""]),
     // 대화를 디스크에 남기지 않고, 사용자·프로젝트 설정과 MCP 서버를 읽지 않는다
     "--no-session-persistence",
     "--disable-slash-commands",
@@ -347,19 +352,35 @@ export function nasClaudeWarm(spec: ClaudeSpec): void {
 
 /** 질문 하나를 NAS 의 Claude Code 로 처리한다. 실패는 ClaudeRunError */
 export async function nasClaudeRequest(
-  req: ClaudeSpec & { prompt: string },
+  req: ClaudeSpec & {
+    prompt: string;
+    /** 질문과 함께 볼 사진 (base64) */
+    images?: { mediaType: string; data: string }[];
+    /** 답을 기다리는 최대 시간. 기본 RUN_TIMEOUT_MS */
+    timeoutMs?: number;
+  },
 ): Promise<{ text: string; model: string }> {
   if (!nasClaudeAvailable())
     throw new ClaudeRunError("이 패키지에는 Claude Code 가 들어 있지 않습니다");
   if (!getSettings().claudeOAuthToken)
     throw new ClaudeRunError("Claude 토큰이 없습니다. 설정 → AI 에서 Claude 토큰을 넣으세요");
   const args = argsFor(req);
-  const message = JSON.stringify({ type: "user", message: { role: "user", content: req.prompt } });
+  // 사진이 있으면 사진 조각들 뒤에 글을 붙인 목록으로 보낸다 (Claude API 의 메시지 모양 그대로)
+  const content = req.images?.length
+    ? [
+        ...req.images.map((image) => ({
+          type: "image",
+          source: { type: "base64", media_type: image.mediaType, data: image.data },
+        })),
+        { type: "text", text: req.prompt },
+      ]
+    : req.prompt;
+  const message = JSON.stringify({ type: "user", message: { role: "user", content } });
   const r = await slot(() => {
     // 미리 띄워 둔 것이 있으면 그것에, 없으면 새로 띄워 질문을 넣는다
     const p = takeWarm(args) ?? launch(args);
     if (!p) return Promise.resolve<Done>({ code: -1, result: null, err: "Claude Code 를 띄우지 못했습니다" });
-    return finish(p, `${message}\n`, RUN_TIMEOUT_MS);
+    return finish(p, `${message}\n`, req.timeoutMs ?? RUN_TIMEOUT_MS);
   });
   const data = r.result;
   if (!data || typeof data.result !== "string") {

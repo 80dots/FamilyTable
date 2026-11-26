@@ -9,7 +9,7 @@
 #   NAS_HOST_FALLBACK   NAS_HOST 에 닿지 않을 때 쓸 주소 (Tailscale 등, 선택)
 #   NAS_USER            SSH 계정
 #   NAS_SSH_PORT        SSH 포트 (기본 22)
-#   NAS_APP_PORT        설치 뒤 확인할 FamTable 포트 (기본 7227)
+#   NAS_APP_PORT        설치 뒤 확인할 FamilyTable 포트 (기본 7227)
 #
 # 전제: 이 PC 의 SSH 키가 NAS 에 등록돼 있고, 그 계정이 synopkg 만은 비밀번호 없이 sudo 할 수 있다
 #       (/etc/sudoers.d 에 "%administrators ALL=(root) NOPASSWD: /usr/syno/bin/synopkg").
